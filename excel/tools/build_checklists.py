@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Build 4 audit checklist workbooks (TEM, LCP, LIP, SIM Checker), each with QAR (별지 제1호 서식) integrated."""
+"""Build 4 audit checklist workbooks (TEM, LCP, LIP, SIM Checker), (checklist only)."""
 import math, os, sys
 from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
@@ -519,16 +519,12 @@ def build_cover(wb, cfg):
         r += 2
 
     box(ws, f"B{r}:E{r}", "■ 작성 안내", f(12, True, KFONT), border=False)
-    guide = ["• 노란색 셀 = 입력 칸. 회색 셀 = 자동 계산(수식) 칸이므로 수정하지 마십시오.",
-             ("• 'Checklist' 시트: 각 항목의 DA/DI/UD(Behavior), UAS/AE/IC(Result) 칸에서 ✓ 선택(또는 발생 횟수 입력), Comments 입력."
+    guide = ["• 노란색 셀 = 입력 칸.",
+             ("• 'Checklist' 시트: 각 항목의 DA/DI/UD(Behavior), UAS/AE/IC(Result) 칸에 발생 횟수(숫자)를 입력하고, Comments 를 작성하십시오. (예: DA 2)"
               if cfg.get("tem") else
               "• 'Checklist' 시트: Result 칸에서 S / U / N/A 를 선택하고, 필요 시 Remarks 및 Comments 를 입력하십시오. (예: 1.1 → S)"),
              ("• '안전성과지표' 시트: 각 내용별 Rating(1~4)을 선택하십시오." if cfg.get("spi") else None),
-             "• 'QAR' 시트(별지 제1호 서식 QUALITY AUDIT REPORT): 표지 정보·결과 집계·Finding 목록이 자동으로 채워집니다.",
-             ("  - DI/UD/UAS/AE 가 표기된 항목은 Finding(s) 후보로 자동 나열됩니다." if cfg.get("tem")
-              else "  - Result 가 U 인 항목은 Finding(s)에 자동 나열됩니다."),
-             ("  - 안전성과지표 Rating 1~2 항목은 Observation(s)에 자동 나열됩니다." if cfg.get("spi") else None),
-             "• Summary / Observation / CAR / Conclusion 등 서술 칸은 QAR 시트에서 직접 작성하십시오."]
+             ]
     for g in guide:
         if g is None:
             continue
@@ -544,6 +540,7 @@ def build_cover(wb, cfg):
     ws[f"E{r}"].alignment = Alignment(horizontal="right")
     page_setup(ws, None, "", "")
     ws.print_area = f"A1:F{r+1}"
+    ws.page_setup.fitToHeight = 1
     return refs
 
 
@@ -557,9 +554,6 @@ def build_su(wb, cfg):
     box(ws, "A1:F1", cfg["title"], f(16, True), align=CENTER, border=False)
     ws.row_dimensions[1].height = 28
     box(ws, "A2:F2", "S: Satisfactory     U: Unsatisfactory     N/A: Non-Applicable", f(10, True), align=Alignment(horizontal="right", vertical="center"), border=False)
-    ws["H3"], ws["I3"] = "Sec", "U#"
-    for c in ("H3", "I3"):
-        ws[c].font = f(8, color="808080")
     dv = DataValidation(type="list", formula1='"S,U,N/A"', allow_blank=True)
     dv.error = "S, U, N/A 중에서 선택하십시오."
     dv.errorTitle = "Result"
@@ -604,10 +598,6 @@ def build_su(wb, cfg):
             ws[f"F{r}"].alignment = TOPLEFT
             ws[f"F{r}"].font = f(9)
             dv.add(f"C{r}")
-            ws[f"H{r}"] = si
-            ws[f"I{r}"] = f'=IF(C{r}="U",COUNTIF($C$4:C{r},"U"),"")'
-            for c in (f"H{r}", f"I{r}"):
-                ws[c].font = f(8, color="808080")
             n = max(lines(item, 46), lines(iref, 20), lines(eref, 19), 2)
             ws.row_dimensions[r].height = n * 14 + 4
             item_rows.append(r)
@@ -625,8 +615,6 @@ def build_su(wb, cfg):
     green = PatternFill("solid", fgColor="C6EFCE")
     ws.conditional_formatting.add(f"C5:C{last}", FormulaRule(formula=['C5="U"'], fill=red, font=Font(color="9C0006", bold=True)))
     ws.conditional_formatting.add(f"C5:C{last}", FormulaRule(formula=['C5="S"'], fill=green))
-    ws.column_dimensions["H"].hidden = True
-    ws.column_dimensions["I"].hidden = True
     ws.freeze_panes = "A4"
     page_setup(ws, cfg["title"], CL_FOOT, "REV. 1")
     ws.print_area = f"A1:F{last}"
@@ -648,8 +636,9 @@ def build_tem(wb, cfg):
     ws.row_dimensions[1].height = 28
     box(ws, "A2:J2", "Behavior — DA: Detected & Action  DI: Detected & ignored  UD: Undetected   |   Result — UAS: Undesired aircraft states  AE: Additional Error  IC: Inconsequential",
         f(8.5, True), align=Alignment(horizontal="right", vertical="center"), border=False)
-    ws["K3"], ws["L3"], ws["M3"] = "Sec", "Flag#", "Codes"
-    dv = DataValidation(type="list", formula1='"✓"', allow_blank=True, showErrorMessage=False)
+    dv = DataValidation(type="whole", operator="greaterThanOrEqual", formula1="0", allow_blank=True)
+    dv.error = "0 이상의 숫자(발생 횟수)를 입력하십시오."
+    dv.errorTitle = "TEM"
     ws.add_data_validation(dv)
     r = 4
     secs = []
@@ -692,13 +681,6 @@ def build_tem(wb, cfg):
                 ws[f"J{r}"].alignment = TOPLEFT
                 ws[f"J{r}"].font = f(9)
                 dv.add(f"D{r}:I{r}")
-                ws[f"K{r}"] = sid
-                ws[f"N{r}"] = f'=IF(COUNTA(E{r}:H{r})>0,1,0)'
-                ws[f"N{r}"].font = f(8, color="808080")
-                ws[f"L{r}"] = f'=IF(N{r}=1,SUM($N$4:N{r}),"")'
-                ws[f"M{r}"] = ("=TRIM(" + "&".join(f'IF({c}{r}<>"","{code} ","")' for c, code in zip("DEFGHI", TEM_CODES)) + ")")
-                for c in (f"K{r}", f"L{r}", f"M{r}"):
-                    ws[c].font = f(8, color="808080")
                 n = max(lines(det, 55), lines(item, 18), 3)
                 ws.row_dimensions[r].height = n * 13 + 8
                 r += 1
@@ -706,8 +688,6 @@ def build_tem(wb, cfg):
             r += 1
     box(ws, f"A{r}:J{r}", "The End of Audit", f(14, True), align=CENTER, border=False)
     last = r
-    for c in ("K", "L", "M", "N"):
-        ws.column_dimensions[c].hidden = True
     ws.freeze_panes = "A4"
     page_setup(ws, "TEM(Threat and Error Management) Checklist", CL_FOOT, "REV. 1", landscape=False)
     ws.print_area = f"A1:J{last}"
@@ -734,7 +714,6 @@ def build_spi(wb, extra=None):
         box(ws, f"C{r}:D{r}", d, f(9, name="Arial"), align=LEFT)
         r += 1
     r += 1
-    ws["F3"], ws["G3"], ws["H3"], ws["I3"] = "Sec", "Low#", "No", "지표명"
     dv = DataValidation(type="list", formula1='"1,2,3,4"', allow_blank=True)
     dv.error = "1~4 중에서 선택하십시오."
     ws.add_data_validation(dv)
@@ -762,12 +741,6 @@ def build_spi(wb, extra=None):
                 ws[f"D{r}"].alignment = CENTER
                 ws[f"D{r}"].font = f(11, True)
                 dv.add(f"D{r}")
-                ws[f"F{r}"] = si
-                ws[f"G{r}"] = f'=IF(AND(ISNUMBER(D{r}),D{r}<=2),COUNTIFS($D$4:D{r},"<=2",$F$4:F{r},">0"),"")'
-                ws[f"H{r}"] = no
-                ws[f"I{r}"] = name.replace("\n", ", ")
-                for c in "FGHI":
-                    ws[f"{c}{r}"].font = f(8, color="808080")
                 nl = max(lines(ct, 52), 1)
                 ws.row_dimensions[r].height = max(nl * 15 + 6, 22 if len(contents) > 1 else 15 * max(name.count("\n") + 1, nl) + 8)
                 r += 1
@@ -782,8 +755,6 @@ def build_spi(wb, extra=None):
         secs.append((si, title, start, r - 1))
         r += 1
     last = r
-    for c in "FGHI":
-        ws.column_dimensions[c].hidden = True
     red = PatternFill("solid", fgColor="F8CBAD")
     ws.conditional_formatting.add(f"D4:D{last}", FormulaRule(formula=['AND(ISNUMBER(D4),D4<=2)'], fill=red))
     page_setup(ws, "안전성과지표 이행사항 확인", CL_FOOT, "REV. 1")
@@ -1013,7 +984,6 @@ def build(cfg, fname):
     cover = build_cover(wb, cfg)
     cl = build_tem(wb, cfg) if cfg.get("tem") else build_su(wb, cfg)
     spi = build_spi(wb, SPI_TEM_EXTRA if cfg.get("tem") else None) if cfg.get("spi") else None
-    build_qar(wb, cfg, cover, cl, spi)
     for ws in wb.worksheets:
         ws.sheet_view.zoomScale = 100
     wb.save(os.path.join(OUT, fname))
@@ -1021,7 +991,7 @@ def build(cfg, fname):
 
 
 os.makedirs(OUT, exist_ok=True)
-build(TEM, "1. TEM(Threat and Error Management) Checklist Rev.1 (QAR 통합).xlsx")
-build(LCP, "3. LCP AUDIT Checklist Rev.1 (QAR 통합).xlsx")
-build(LIP, "4. LIP AUDIT Checklist Rev.1 (QAR 통합).xlsx")
-build(SIM, "5. SIM Checker AUDIT Checklist Rev.1 (QAR 통합).xlsx")
+build(TEM, "1. TEM(Threat and Error Management) Checklist Rev.1.xlsx")
+build(LCP, "3. LCP AUDIT Checklist Rev.1.xlsx")
+build(LIP, "4. LIP AUDIT Checklist Rev.1.xlsx")
+build(SIM, "5. SIM Checker AUDIT Checklist Rev.1.xlsx")
