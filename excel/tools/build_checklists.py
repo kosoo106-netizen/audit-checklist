@@ -8,8 +8,8 @@ from openpyxl.formatting.rule import FormulaRule
 from openpyxl.drawing.image import Image as XLImage
 from openpyxl.worksheet.pagebreak import Break
 
-OUT = sys.argv[1]
-LOGO = sys.argv[2]
+OUT = sys.argv[1] if __name__ == "__main__" else None
+LOGO = sys.argv[2] if __name__ == "__main__" else None
 
 FONT = "Times New Roman"
 KFONT = "맑은 고딕"
@@ -1106,6 +1106,7 @@ ALL = {
     "7": (GS, "7. Ground School AUDIT Checklist Rev.1.xlsx"),
     "8": (SVC, "8. Simulator Service AUDIT Checklist Rev.1.xlsx"),
 }
-os.makedirs(OUT, exist_ok=True)
-for k in (sys.argv[3:] or ALL):
-    build(*ALL[k])
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    for k in (sys.argv[3:] or ALL):
+        build(*ALL[k])

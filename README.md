@@ -43,6 +43,18 @@ iPad에서는 인터넷이 될 때 앱을 한 번 열었다가 닫고 다시 열
 
 ## 주의
 
-- GitHub Pages 주소는 **주소를 아는 누구나 열 수 있습니다.** 앱 안에는 보고서 양식(운항품질 통합 심사 보고서 / TEM 점검표)이 들어 있으므로, 회사 양식이 외부에 공개되어도 되는지 확인 후 올리세요.
+- GitHub Pages 주소는 **주소를 아는 누구나 열 수 있습니다.** 앱 안에는 보고서·체크리스트 양식(운항품질 통합 심사 보고서 / TEM 점검표, LCP·LIP·SIM Checker·SIM Instructor·Ground School·Simulator Service 체크리스트)이 들어 있으므로, 회사 양식이 외부에 공개되어도 되는지 확인 후 올리세요.
 - 오디터가 작성한 심사 내용은 **각 iPad 안에만** 저장되며 GitHub로 전송되지 않습니다.
 - Safari 데이터를 지우면 작성 내용도 지워질 수 있으니, 중요한 심사는 Word 저장 또는 **백업 파일 저장/데이터 복사**를 해 두세요.
+
+## 체크리스트 양식 갱신 (관리자용)
+
+LCP·LIP·SIM Checker·SIM Instructor·Ground School·Simulator Service 체크리스트 항목은 `excel/tools/build_checklists.py` 한 곳에서 관리합니다.
+항목을 고친 뒤 아래 두 명령을 실행하면 엑셀 파일(`excel/`)과 웹앱(`index.html`)이 함께 갱신됩니다.
+
+```
+python3 excel/tools/build_checklists.py excel excel/tools/logo.png
+python3 excel/tools/patch_webapp.py
+```
+
+오딧 종류와 양식의 기본 연결: LCP→LCP, LIP→LIP, SCP→SIM Checker, SIP→SIM Instructor, Ground School→Ground School, External Service Provider→Simulator Service (관리자 설정에서 변경 가능).
