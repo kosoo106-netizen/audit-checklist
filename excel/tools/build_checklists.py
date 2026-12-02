@@ -603,11 +603,13 @@ def build_su(wb, cfg):
             item_rows.append(r)
             r += 1
         sec_ranges.append((si, title, start, r - 1))
-        box(ws, f"A{r}:F{r}", "Any Comments or Recommended Practices", f(10, True), fill=BEIGE)
+        if cfg.get("section_comments", True):
+            box(ws, f"A{r}:F{r}", "Any Comments or Recommended Practices", f(10, True), fill=BEIGE)
+            r += 1
+            box(ws, f"A{r}:F{r}", None, f(10), fill=INPUT, align=TOPLEFT)
+            ws.row_dimensions[r].height = 80
+            r += 1
         r += 1
-        box(ws, f"A{r}:F{r}", None, f(10), fill=INPUT, align=TOPLEFT)
-        ws.row_dimensions[r].height = 80
-        r += 2
     box(ws, f"A{r}:F{r}", "The End of Audit", f(14, True), align=CENTER, border=False)
     last = r
     # conditional formatting
@@ -990,8 +992,120 @@ def build(cfg, fname):
     print("saved", fname)
 
 
+import copy
+SIMI = copy.deepcopy(SIM)
+SIMI.update(code="OQ-YY-06-XX", title="SIM INSTRUCTOR AUDIT CHECKLIST", area="SIM Instructor (SIM LIP)",
+            fields=[("DATE", "PLACE"), ("AUDITOR", "AUDITEE\n(SIM LIP)")])
+sec1 = SIMI["sections"][0][1]
+sec1[0] = ("1.1", sec1[0][1], "FOTM 1.2.1.2", sec1[0][3])
+sec1[15] = ("1.16", sec1[15][1], "FOTM 3.1.1.4.B\nFOTM 3.1.3.3", sec1[15][3])
+
+GS = dict(
+    code="OQ-YY-07-XX", title="Ground School AUDIT CHECKLIST", area="Ground School",
+    fields=[("DATE", "PLACE"), ("AUDITOR", "SUBJECT")], spi=False,
+    sections=[
+        ("Ground School Training Elements", [
+            ("1.1", "Classroom set-up", "", "ISM FLT 2.1.19"),
+            ("1.2", "Training equipment", "", "ISM FLT 2.1.19"),
+            ("1.3", "Required supporting documentation", "FCTTG 4.1.1.2 가.", "ISM FLT 2.1.19"),
+            ("1.4", "Appropriate supporting materials", "FCTTG 4.1.1.2 가.", "ISM FLT 2.1.14"),
+            ("1.5", "Data and materials current", "", "ISM FLT 2.1.14"),
+            ("1.6", "Data and materials legible", "", "ISM FLT 2.1.19"),
+            ("1.7", "Others", "", "ISM FLT 2.1.19"),
+        ]),
+        ("Introduction of Lesson", [
+            ("2.1", "Purpose of lesson", "FCTTG 2.6.1.3", "ISM FLT 2.2.7"),
+            ("2.2", "Objective of lesson", "FCTTG 2.6.1.3", "ISM FLT 2.2.7"),
+            ("2.3", "Timetable", "FCTTG 2.6.1.3", "ISM FLT 2.2.7"),
+            ("2.4", "Others", "FCTTG 2.6.1.3", "ISM FLT 2.2.7"),
+        ]),
+        ("Training Facilities", [
+            ("3.1", "Instructor's appearance (professional, tidy, healthy)", "", "ISM FLT 2.1.20"),
+            ("3.2", "Positive attitude to subject", "", "ISM FLT 2.1.20"),
+            ("3.3", "Sincerity in delivery", "", "ISM FLT 2.1.20"),
+            ("3.4", "Others", "", "ISM FLT 2.1.20"),
+        ]),
+        ("Execution of Training", [
+            ("4.1", "Does content properly address the subject", "", "ISM FLT 2.1.27"),
+            ("4.2", "Instructor has adequate knowledge / understanding of subject", "", "ISM FLT 2.1.27"),
+            ("4.3", "Utilization of assisting materials and equipment", "", "ISM FLT 2.1.27"),
+            ("4.4", "Does instructor utilize interactive training methods", "", "ISM FLT 2.1.27"),
+            ("4.5", "Does instructor reinforce instruction by Interrogation", "", "ISM FLT 2.1.27"),
+            ("4.6", "Does instructor summarize the lesson in conclusion", "", "ISM FLT 2.1.27"),
+            ("4.7", "Is lesson delivered in English if any non-Korean trainees", "", "ISM FLT 3.1.2"),
+            ("4.8", "Does instructor generate an atmosphere conductive to learning", "", "ISM FLT 2.1.27"),
+            ("4.9", "Does instructor allow adequate breaks to reduce fatigue", "", "ISM FLT 2.1.27"),
+            ("4.10", "Others", "", "ISM FLT 2.1.27"),
+        ]),
+        ("Lecture Skill", [
+            ("5.1", "Use of Standard Vocabulary", "", "ISM FLT 3.1.2"),
+            ("5.2", "Tone, Speed & Timing", "", "ISM FLT 2.1.20"),
+            ("5.3", "Eye Contact", "", "ISM FLT 2.1.20"),
+            ("5.4", "Others", "", "ISM FLT 2.1.20"),
+        ]),
+        ("Conclusion", [
+            ("6.1", "Does instructor review major points", "", "ISM FLT 2.1.28"),
+            ("6.2", "Is end of class test / evaluation appropriate", "FCTTG 2.6.1.4", "ISM FLT 2.1.28"),
+            ("6.3", "Is supervision of closed book / unassisted examination", "FCTTG 2.6.1.4", "ISM FLT 2.1.28"),
+            ("6.4", "Others", "", "ISM FLT 2.1.28"),
+        ]),
+        ("Training Environment & Facilities", [
+            ("7.1", "Is the seating provided, comfortable and adequate", "", "ISM FLT 2.1.19"),
+            ("7.2", "Is lecture room lighting adequate", "", "ISM FLT 2.1.19"),
+            ("7.3", "Is the lecture room adequately ventilated & is the temperature controlled at a level that allow proper concentration", "", "ISM FLT 2.1.19"),
+            ("7.4", "Are noise levels low enough to prevent interference with learning", "", "ISM FLT 2.1.19"),
+            ("7.5", "Others", "", "ISM FLT 2.1.19"),
+        ]),
+    ],
+)
+
+SVC = dict(
+    code="OQ-YY-08-XX", title="Simulator Service AUDIT CHECKLIST", area="Simulator Service",
+    fields=[("DATE", "Organization"), ("AUDITOR", "AUDITEE")], spi=False, section_comments=False,
+    sections=[
+        ("General Organization / Management", [
+            ("1.1", 'The operator of the aviation training institution (hereinafter referred to as the "operator") shall obtain a certificate of approval from the Minister of Land, Infrastructure and Transport for an aviation training institution including training operation standards.', "", "FSR 3.2"),
+            ("1.2", "The operator shall maintain records related to the qualification requirements, appointment training, and regular proficiency check of flight instructors and evaluators of simulator", "", "FSR 3.5.4\nFSR 3.5.6"),
+            ("1.3", "The operator shall assign the instructor a duty to train within 8 hours for 24 consecutive hours and within 6days or 40 hours for 7 consecutive days, excluding briefings before and after training.", "", "FSR 3.5.4"),
+            ("1.4", "The operator shall receive a certificate of designation of a simulator and maintain records such as designated inspection, regular inspection, self-inspection, and daily maintenance records.", "FTTG 6.4.2", "ASA 39\nASFT 12, 13"),
+            ("1.5", "The operator must have standardized training facilities, flight training equipment, and educational materials, and have procedures for periodic review and supplementation.", "", "ISM FLT 2.1.19"),
+            ("1.6", "Operators shall reflect flight-related documents registered in Trinity Airways's flight safety document system in training and apply procedures and mutual verification procedures to ensure proper management, control, maintenance and use of electronic flight information (EFB).", "", "ISM FLT 1.6.1\nISM FLT 3.5.3\nFSR 3.2.7 E"),
+            ("1.7", "The operator shall meet the qualification requirements of the Ministry of Land, Infrastructure and Transport for employees of aviation training institutions (installer, responsible manager, chief instructor, instructor, evaluator, etc.).", "", "ISM FLT 1.5.3\nFSR 3.5.3\nFSR 3.5.4\nFSR 3.5.6"),
+            ("1.8", "Alternative procedures shall be provided if training is not properly performed due to failure of the simulator and flight training device.", "", "FSR 3.6.2 A 3)"),
+            ("1.9", "The operator shall have a procedure for reviewing and supplementing Trinity Airways's opinions, which have been derived from problems and improvements in simulator training.", "FCTTG 6.4.3.1", ""),
+        ]),
+        ("Training Facilities", [
+            ("2.1", "Does the operator ensure that the flight training equipment (including Mock-up and procedural training equipment) and training materials are reasonably reflected in the configuration and environment of the simulator that conduct training?", "", "ISM FLT 2.1.45"),
+            ("2.2", "Does the operator require instructors and evaluators to record technical problems related to the operation of simulated flight simulators or flight simulator?", "", "ASFT 13"),
+            ("2.3", "Does the operator verify and appropriately record the results of the Corrective Action performed on the recorded defects and performed an appropriate record?", "", "ASFT 13"),
+            ("2.4", "Are training and examination, special training, and line-oriented flight training conducted by applying the minimum equipment list (MEL) of flight simulator?", "", "ISM FLT 2.1.46\nASFT 14"),
+            ("2.5", "Does the operator notify Trinity Airways of Deferred items that do not interfere with training at mutually agreed intervals?", "", "FCTTG 7.3.4"),
+            ("2.6", "Is education not being conducted under repetitive or continuous defects that lead to deterioration in the quality of training or examination?", "", "FCTTG 6.4.3.1"),
+            ("2.7", "Did the operator properly guide the escape procedure and emergency contact network for emergency situations?", "FCTTG 6.4.2", ""),
+        ]),
+        ("Quality Assurance System", [
+            ("3.1", "Does the operator have a quality assurance system for training and teaching techniques?", "", "FSR 3.4.4"),
+            ("3.2", "The operator shall have a quality assurance system that periodically conducts audit and evaluation to comply with all regulations, meet specified operating requirements, identify areas requiring improvement, and identify risk factors.", "", "ISM FLT 1.10.1"),
+            ("3.3", "The operator shall have sufficient number of audit plans, implementations, and personnel and organizations to complete within a specified period of time to meet the management objectives.", "", "ISM FLT 1.10.2"),
+            ("3.4", "The operator shall have a procedure in which the main problems arising from the audit are subject to management review.", "", "ISM FLT 1.10.3"),
+            ("3.5", "Operators shall have procedures for identifying root causes, planning and implementing corrective actions, and evaluating the effectiveness of improvement measures on findings that occur in audit.", "", "ISM FLT 1.10.4"),
+            ("3.6", "Did the Quality Manager and Quality Auditor complete the initial education and maintenance training in accordance with the regulations?", "", "ISM FLT 1.10.2"),
+            ("3.7", "Does the operator maintain records of finding and corrective action derived from the quality management system within the external service provider?", "", "ISM FLT 1.10.4"),
+            ("3.8", "Flight operations safety and security requirements are being met by the operator.", "", "ISM FLT 1.11.2"),
+            ("3.9", "Have employees cooperating with Trinity Airways completed SMS training provided by Trinity Airways?", "", "ISM FLT 2.5.2"),
+        ]),
+    ],
+)
+
+ALL = {
+    "1": (TEM, "1. TEM(Threat and Error Management) Checklist Rev.1.xlsx"),
+    "3": (LCP, "3. LCP AUDIT Checklist Rev.1.xlsx"),
+    "4": (LIP, "4. LIP AUDIT Checklist Rev.1.xlsx"),
+    "5": (SIM, "5. SIM Checker AUDIT Checklist Rev.1.xlsx"),
+    "6": (SIMI, "6. SIM Instructor AUDIT Checklist Rev.1.xlsx"),
+    "7": (GS, "7. Ground School AUDIT Checklist Rev.1.xlsx"),
+    "8": (SVC, "8. Simulator Service AUDIT Checklist Rev.1.xlsx"),
+}
 os.makedirs(OUT, exist_ok=True)
-build(TEM, "1. TEM(Threat and Error Management) Checklist Rev.1.xlsx")
-build(LCP, "3. LCP AUDIT Checklist Rev.1.xlsx")
-build(LIP, "4. LIP AUDIT Checklist Rev.1.xlsx")
-build(SIM, "5. SIM Checker AUDIT Checklist Rev.1.xlsx")
+for k in (sys.argv[3:] or ALL):
+    build(*ALL[k])
