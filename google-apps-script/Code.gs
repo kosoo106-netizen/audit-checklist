@@ -46,7 +46,7 @@ function reply(o) {
 // 심사대장·스케줄 시트를 글자로 바꿔 보냄
 function readPlanSheets() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), tz = ss.getSpreadsheetTimeZone(), out = {};
-  ['심사대장', '스케줄', '심사원명부'].forEach(function (name) {
+  ['심사대장', '스케줄', '심사원명부', '오디터별현황'].forEach(function (name) {
     var sh = ss.getSheetByName(name);
     if (!sh) return;
     // 명부는 화면에 보이는 글자 그대로 (사번 앞자리 0 유지)

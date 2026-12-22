@@ -368,6 +368,7 @@ function wtr(cells,o){o=o||{};return `<w:tr><w:trPr>${o.h?`<w:trHeight w:val="${
 function wtbl(ws,rows){const b='w:val="single" w:sz="5" w:color="8B9399"';return `<w:tbl><w:tblPr><w:tblW w:type="dxa" w:w="${ws.reduce((p,x)=>p+x,0)}"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top ${b}/><w:left ${b}/><w:bottom ${b}/><w:right ${b}/><w:insideH ${b}/><w:insideV ${b}/></w:tblBorders></w:tblPr><w:tblGrid>${ws.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`}
 const HF='EAE8DF';
 function hc(w,t,o){return wc(w,wp(wr(t,{b:1}),{jc:'center'}),Object.assign({fill:HF},o||{}))}
+function withEmp(a,k,v){const e=k==='AUDITOR'&&v?empOf(a):'';return e?v+' ('+e+')':v}
 function gv(a,k){let v=(a.g[k]||'').trim();if(k==='DATE'&&(a.g.DATE2||'').trim()&&a.g.DATE2!==a.g.DATE)v=v+' ~ '+a.g.DATE2.trim();return v}
 function buildSUDoc(a,s){
   const head=DOC.slice(0,DOC.indexOf('<w:body>')+8),sect=DOC.slice(DOC.lastIndexOf('<w:sectPr'));
@@ -378,7 +379,7 @@ function buildSUDoc(a,s){
   b+=wp(`<w:r><w:t>General / 심사 기본정보</w:t></w:r>`,{style:'Heading1'});
   const F=[['AUDITNO','AUDIT NO.'],['DATE','DATE'],['AUDITOR','AUDITOR']].concat(s.cover,[['AUDITDIVISION','AUDIT DIVISION'],['AUDITAREA','AUDIT AREA']]);
   let rows='';for(let i=0;i<F.length;i+=2){const p=F[i],q=F[i+1];
-    rows+=wtr(hc(1500,p[1])+wc(3418,wp(wr(gv(a,p[0])||' ',{sz:18})))+(q?hc(1500,q[1])+wc(3417,wp(wr(gv(a,q[0])||' ',{sz:18}))):wc(4917,wp(''),{span:2})),{h:470})}
+    rows+=wtr(hc(1500,p[1])+wc(3418,wp(wr(withEmp(a,p[0],gv(a,p[0]))||' ',{sz:18})))+(q?hc(1500,q[1])+wc(3417,wp(wr(withEmp(a,q[0],gv(a,q[0]))||' ',{sz:18}))):wc(4917,wp(''),{span:2})),{h:470})}
   b+=wtbl([1500,3418,1500,3417],rows);
   const T=suTally(a,s);
   b+=wp(wr('S: Satisfactory   |   U: Unsatisfactory   |   N/A: Non-Applicable          결과: S '+T.S+' · U '+T.U+' · N/A '+T.NA+(T.none?' · 미평가 '+T.none:'')+' / 총 '+T.n+'개 항목',{c:'67737A'}),{before:120,after:60});
@@ -422,7 +423,7 @@ function normCfg(c){c=c||{};
   const oldDefault=o.types.length===1&&o.types[0].id==='t_tem'&&o.types[0].name==='운항품질 통합 심사 (TEM)';
   if(!o.types.length||oldDefault){o.types=DEFAULT_TYPES.map(t=>({...t}));o.audits.forEach(x=>{if(x.type==='t_tem')x.type='t_lsa'})}
   o.types.forEach(t=>{if(t.code==null)t.code='';if(t.leg==null)t.leg=false;if(!t.tpl&&!t.tplOff&&DEF_TPL[t.id])t.tpl=DEF_TPL[t.id]});
-  o.numFmt=c.numFmt||'OQ-{YY}-{CODE}-{NN}';o.seeds=Array.isArray(c.seeds)?c.seeds:[];o.legFrom=c.legFrom||'2027-01-01';
+  o.emp=c.emp&&typeof c.emp==='object'?c.emp:{};o.numFmt=c.numFmt||'OQ-{YY}-{CODE}-{NN}';o.seeds=Array.isArray(c.seeds)?c.seeds:[];o.legFrom=c.legFrom||'2027-01-01';
   o.audits.forEach(x=>{['date2','ac','note'].forEach(k=>{if(x[k]==null)x[k]=''})});
   return o}
 const DEFAULT_TYPES=[
@@ -511,7 +512,7 @@ function auditLabel(x){const t=typeById(x.type),d=normDate(x.date)+(x.date2?'~'+
 function infoCard(a,inList,t,tpl){
   const fields=INFO_FIELDS.filter(([k])=>!(suOf(a)&&suOf(a).hide.includes(k))).concat(suOf(a)?suOf(a).extra:[]);
   const sum=inList&&!a.editInfo,done=sum?fields.filter(([k])=>(a.g[k]||'').trim()&&a.auto&&a.auto[k]):[],keys=new Set(done.map(f=>f[0]));
-  const inputs=fields.filter(([k])=>!keys.has(k)).concat(tpl==='TEM'?[['EMPNO','사번 (심사원)']]:[]);
+  const inputs=fields.filter(([k])=>!keys.has(k)).concat(tpl?[['EMPNO','사번 (심사원)']]:[]);
   const grid=inputs.map(([k,l])=>`<div><label>${esc(l)}</label><input ${k==='DATE'||k==='DATE2'?'type="date"':'type="text"'} data-g="${k}" value="${esc(k==='EMPNO'?empOf(a):a.g[k]||'')}" autocomplete="off"></div>`).join('');
   if(!sum)return `<div class="card gen">${grid}</div>`;
   return `<div class="card"><div class="cardh">비행 정보<span class="pill">심사계획에서 자동 입력</span></div>
@@ -856,7 +857,7 @@ function buildDoc(a){
       if(it&&isThreat(it)){const v=((a.n||{})[id]||{})[c]||0;return v>0?'■ '+c+' '+v+'회':'□ '+c}
       const on=(a.b[id]===c)||(a.r[id]===c);return (on?'■ ':'□ ')+c}
     if(t==='C'){const v=(a.c[k]||'').trim();return v?xt(v):'______________________________________________'}
-    if(t==='G'){let v=(a.g[k]||'').trim();if(k==='DATE'&&(a.g.DATE2||'').trim()&&a.g.DATE2!==a.g.DATE)v=v+' ~ '+a.g.DATE2.trim();return v?xt(v):' '}
+    if(t==='G'){let v=(a.g[k]||'').trim();if(k==='DATE'&&(a.g.DATE2||'').trim()&&a.g.DATE2!==a.g.DATE)v=v+' ~ '+a.g.DATE2.trim();v=withEmp(a,k,v);return v?xt(v):' '}
     if(t==='R'){const v=a.spi[k];if(!v)return ' ';const r=RATE.find(x=>x[0]===v);return xt(v+' · '+r[1])}
     if(t==='X'){const v=(a.x[k]||'').trim();return v?xt(v):' '}
     return '';
@@ -942,6 +943,13 @@ function planFlight(sched,date,route,ac){
   let c=sched.filter(r=>r[1]===dep&&r[3]===arr&&String(r[6]||'').includes(dow)&&xlDate(r[14])<=date&&date<=xlDate(r[15]));
   const same=c.filter(r=>r[17]===ac);if(same.length)c=same;
   const f=[...new Set(c.map(r=>r[0]))];return f.length===1?f[0]:''}
+/* 오디터별현황 시트의 사번·오디터 열 → {이름: 사번} */
+function readEmp(sheets){
+  const rows=sheets['오디터별현황']||[],clean=c=>String(c||'').replace(/\s/g,''),out={};
+  const hi=rows.findIndex(r=>r.some(c=>clean(c)==='사번'));if(hi<0)return out;
+  const head=Array.from(rows[hi],clean),ie=head.indexOf('사번'),iname=head.indexOf('오디터');if(iname<0)return out;
+  for(const r of rows.slice(hi+1)){const n=String(r[iname]||'').trim(),e=String(r[ie]||'').trim();if(n&&e&&!out[n])out[n]=e}
+  return out}
 function readPlan(sheets){
   const rows=sheets['심사대장'];if(!rows)throw new Error('심사대장 시트가 없습니다');
   const hi=rows.findIndex(r=>r.some(c=>String(c||'').replace(/\s/g,'')==='심사번호'));
@@ -952,10 +960,11 @@ function readPlan(sheets){
   const sched=sheets['스케줄']||[],out=[];
   for(const r of rows.slice(hi+1)){
     const g=k=>I[k]<0?'':String(r[I[k]]||'').trim(),no=g('no');
-    if(!no||no==='미부여')continue;
+    if(!no||no==='미부여'||no.startsWith('#')||no.includes('확인'))continue;
     const date=xlDate(g('date')),ac=g('ac'),route=g('leg').replace(/\s*(→|->|~|–)\s*/g,'-'),name=g('type'),m=PLAN_TYPES.find(([re])=>re.test(name));
     out.push({no,typeName:name,type:m?m[1]:'',date,date2:'',flt:planFlight(sched,date,route,ac),route,auditor:g('auditor'),
       division:'',area:route?'':g('route'),auditees:g('auditees'),ac,note:'',src:'plan'})}
+  out.emp=readEmp(sheets);
   return out}
 /* 심사원명부 시트(이름·사번) → 이 기기에 저장, 사번 칸과 취합 시트에 사용 */
 function applyRoster(rows){
@@ -967,6 +976,7 @@ function applyRoster(rows){
     if(name&&no){try{localStorage.setItem('twqa_emp_'+name,no);n++}catch(e){}}}
   return n}
 function applyPlan(list){
+  if(list.emp&&Object.keys(list.emp).length)CFG.emp=list.emp;
   for(const x of list){
     if(x.type&&!CFG.types.some(t=>t.id===x.type)){const d=DEFAULT_TYPES.find(t=>t.id===x.type);if(d)CFG.types.push({...d})}
     if(!x.type&&x.typeName){let t=CFG.types.find(t=>t.name===x.typeName);if(!t){t={id:uid('t'),name:x.typeName,code:'',leg:false,tpl:''};CFG.types.push(t)}x.type=t.id}
@@ -977,7 +987,7 @@ function applyPlan(list){
   CFG.ver=Date.now();try{localStorage.setItem(SKEY+'_cfg',JSON.stringify(CFG))}catch(e){toast('이 기기에 저장하지 못했습니다. 앱을 닫으면 다시 불러와야 합니다')}
 }
 $('#planIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const list=readPlan(await xlsxSheets(await f.arrayBuffer(),['심사대장','스케줄','심사원명부']));
+  try{const sheets=await xlsxSheets(await f.arrayBuffer(),['심사대장','스케줄','심사원명부','오디터별현황']),list=readPlan(sheets);
     if(!list.length)throw new Error('심사번호가 있는 행이 없습니다. 엑셀에서 파일을 열어 저장한 뒤 다시 불러오세요');
     applyRoster(sheets['심사원명부']);applyPlan(list);$('#dlgList').close();updateLabel();renderTabs();render();
     toast('심사계획 '+list.length+'건을 불러왔습니다')}
@@ -1080,11 +1090,13 @@ function xlBook(sheets){
 }
 /* ---------- 취합용 시트: 심사 1건 = 1행, 항목 번호를 가로 머리글로 ---------- */
 function empKey(a){return 'twqa_emp_'+(a.g.AUDITOR||'').trim()}
-function empOf(a){if((a.g.EMPNO||'').trim())return a.g.EMPNO.trim();try{return localStorage.getItem(empKey(a))||''}catch(e){return ''}}
+function empOf(a){if((a.g.EMPNO||'').trim())return a.g.EMPNO.trim();
+  return namesOf(a.g.AUDITOR).map(n=>{let v='';try{v=localStorage.getItem('twqa_emp_'+n)||''}catch(e){}return v||(CFG.emp||{})[n]||''}).filter(Boolean).join(', ')}
 function wideSheet(tpl,recs){
   const H=v=>({v,s:1}),C=v=>({v,s:3}),s=SU[tpl];
   const F=[['AUDITNO','AUDIT NO.'],['DATE','DATE'],['AUDITOR','AUDITOR']].concat(s?s.cover:[['AUDITEES','AUDITEE(S)'],['FLTNO','FLT NO.'],['ROUTE','ROUTE']]);
-  const base=a=>F.map(([k])=>gv(a,k)),widths=[18,12,14].concat(F.slice(3).map(()=>14));
+  if(s)F.splice(2,0,['EMPNO','사번']);
+  const base=a=>F.map(([k])=>k==='EMPNO'?empOf(a):gv(a,k)),widths=[18,12,14].concat(F.slice(3).map(()=>14));
   if(s){
     const its=suItems(s);
     return {name:(tpl+' 취합'),widths:widths.concat(its.map(()=>7)),freeze:[1,1],
@@ -1115,7 +1127,7 @@ function buildXlsx(a){
   const title=s?s.title:'QUALITY AUDIT REPORT & TEM CHECKLIST',t=typeById(a.typeId);
   const F=[['AUDITNO','AUDIT NO.'],['DATE','DATE'],['AUDITOR','AUDITOR']].concat(s?s.cover:[['AUDITEES','AUDITEE(S)'],['FLTNO','FLT NO.'],['ROUTE','ROUTE']],[['AUDITDIVISION','AUDIT DIVISION'],['AUDITAREA','AUDIT AREA']]);
   sheets.push(wideSheet(tplOf(a),[a]));
-  sheets.push({name:'기본정보',widths:[22,60],rows:[[{v:title,s:2}],[],[H('오딧 종류'),t?t.name:'']].concat(F.map(([k,l])=>[H(l),gv(a,k)]))});
+  sheets.push({name:'기본정보',widths:[22,60],rows:[[{v:title,s:2}],[],[H('오딧 종류'),t?t.name:'']].concat(F.map(([k,l])=>[H(l),gv(a,k)]),[[H('사번'),empOf(a)]])});
   if(s){
     const rows=[['No.','Audit Item(s)','Result','Internal Ref.','External Ref.','Remarks'].map(H)];
     s.sections.forEach((sec,si)=>{rows.push([H(String(si+1)),H(sec.name),H(''),H(''),H(''),H('')]);
