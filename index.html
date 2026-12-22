@@ -1050,7 +1050,7 @@ function renderAuditList(){
       const x=CFG.audits.find(y=>y.no===r.no),ac=(x&&x.ac)||'',tn=r.typeName.replace(/\s*\+.*$/,'');
       return head+`<button class="litem st-${r.st}" ${r.id?`data-id="${r.id}"`:`data-no="${esc(r.no)}"`}>
       <span class="c"><span class="rt">${esc(r.route?r.route.replace('-',' → '):(x&&x.area)||tn||'—')}</span><span class="li2">${esc([r.flt||(r.route?'편명 입력':''),ac].filter(Boolean).join(' · '))}</span></span>
-      <span class="c mid"><span class="no">${esc(r.no||'(번호 없음)')}</span><span class="li2">${esc([tn,[r.auditor,r.auditees].filter(Boolean).join(' / ')].filter(Boolean).join(' · '))}</span></span>
+      <span class="c mid"><span class="no">${esc(r.no||'(번호 없음)')}</span><span class="li2">${esc([tn,r.auditor].filter(Boolean).join(' · '))}</span></span>
       <span class="badge">${r.st==='done'?'저장 완료':STATUS[r.st]}${r.st==='doing'&&tot?' '+recCount(r.a)+'/'+tot:''}${r.a&&r.a.sent&&(!r.a.updated||r.a.updated<=r.a.sent)?' · 시트 전송됨':''}</span>
       ${r.diff?'<span class="li2 warnt">작성한 날짜·노선이 현재 심사계획과 다릅니다. 번호를 확인하세요.</span>':''}</button>`}).join('')
       :`<div class="card empty">${all.length?'조건에 맞는 심사가 없습니다.':'등록된 심사가 없습니다. 심사계획 엑셀을 불러오세요.'}</div>`;
