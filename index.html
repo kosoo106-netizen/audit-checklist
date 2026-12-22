@@ -274,6 +274,7 @@ header .brand{height:18px;margin:0 6px 0 auto;display:none}
     <button class="sbtn" id="btnPaste">붙여넣어 불러오기</button>
     <button class="sbtn" id="btnAdmin">관리자 설정</button>
     <button class="sbtn" onclick="openGs()">구글 시트 연결</button>
+    <button class="sbtn" onclick="makeAutoFile()">자동 연결 파일 만들기</button>
     <button class="sbtn" id="btnClose" style="margin-left:auto">닫기</button>
   </div>
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
@@ -454,7 +455,7 @@ function normCfg(c){c=c||{};
   const oldDefault=o.types.length===1&&o.types[0].id==='t_tem'&&o.types[0].name==='운항품질 통합 심사 (TEM)';
   if(!o.types.length||oldDefault){o.types=DEFAULT_TYPES.map(t=>({...t}));o.audits.forEach(x=>{if(x.type==='t_tem')x.type='t_lsa'})}
   o.types.forEach(t=>{if(t.code==null)t.code='';if(t.leg==null)t.leg=false;if(!t.tpl&&!t.tplOff&&DEF_TPL[t.id])t.tpl=DEF_TPL[t.id]});
-  o.emp=c.emp&&typeof c.emp==='object'?c.emp:{};o.numFmt=c.numFmt||'OQ-{YY}-{CODE}-{NN}';o.seeds=Array.isArray(c.seeds)?c.seeds:[];o.legFrom=c.legFrom||'2027-01-01';
+  o.gs=c.gs&&c.gs.url&&c.gs.key?c.gs:null;o.emp=c.emp&&typeof c.emp==='object'?c.emp:{};o.numFmt=c.numFmt||'OQ-{YY}-{CODE}-{NN}';o.seeds=Array.isArray(c.seeds)?c.seeds:[];o.legFrom=c.legFrom||'2027-01-01';
   o.audits.forEach(x=>{['date2','ac','note'].forEach(k=>{if(x[k]==null)x[k]=''})});
   return o}
 const DEFAULT_TYPES=[
@@ -1212,7 +1213,16 @@ function exportXlsx(){
 }
 
 /* ---------- 구글 시트 연결 (Apps Script 웹 앱). URL·키는 이 기기에만 저장 ---------- */
-function gsCfg(){try{return JSON.parse(localStorage.getItem('twqa_gsheet')||'null')}catch(e){return null}}
+/* 이 브라우저에 저장된 값이 우선, 없으면 '자동 연결 파일'에 담긴 값 */
+function gsCfg(){try{const v=localStorage.getItem('twqa_gsheet');if(v!==null)return JSON.parse(v)}catch(e){}return (CFG&&CFG.gs)||null}
+function makeAutoFile(){
+  const g=gsCfg();if(!g){openGs();toast('먼저 구글 시트를 연결한 뒤 만드세요');return}
+  const M1='/*__C'+'FG__*/',M2='/*__C'+'FG_END__*/',i=SRC_HTML.indexOf(M1),j=SRC_HTML.indexOf(M2);
+  if(i<0||j<0){toast('파일을 만들 수 없습니다');return}
+  if(!CFG.ver)CFG.ver=Date.now();
+  const out=SRC_HTML.slice(0,i+M1.length)+JSON.stringify(Object.assign({},CFG,{gs:g})).replace(/</g,'\\u003c')+SRC_HTML.slice(j);
+  save(new Blob([out],{type:'text/html'}),'Audit_Checklist_내파일.html');
+  toast('만들었습니다. 연결 키가 들어 있으니 다른 사람에게 전달하지 마세요')}
 async function gsCall(body){
   const c=gsCfg();if(!c){openGs();throw new Error('먼저 구글 시트를 연결하세요')}
   let res;try{res=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:c.key},body))})}
@@ -1274,7 +1284,7 @@ $('#gsSave').onclick=()=>{const url=$('#gsUrl').value.trim(),key=$('#gsKey').val
   try{localStorage.setItem('twqa_gsheet',JSON.stringify({url,key}))}catch(e){toast('이 기기에 저장할 수 없습니다');return}
   $('#dlgGs').close();gsPlan()};
 
-$('#gsOff').onclick=()=>{try{localStorage.removeItem('twqa_gsheet')}catch(e){}$('#dlgGs').close();toast('구글 시트 연결을 해제했습니다')};
+$('#gsOff').onclick=()=>{try{localStorage.setItem('twqa_gsheet','null')}catch(e){}$('#dlgGs').close();toast('구글 시트 연결을 해제했습니다')};
 
 /* ---------- Word: 'AUDIT Report & Checklist' 원본 양식에 입력값 채우기 ---------- */
 const hasReport=t=>t==='TEM'||!!TPLX[t];
