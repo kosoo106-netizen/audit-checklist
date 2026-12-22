@@ -154,6 +154,7 @@ table.at td.bad input,table.at td.bad select{border-color:var(--accent);backgrou
 .li1{display:flex;justify-content:space-between;gap:8px;align-items:center}.li2{font-size:13px;color:var(--sub)}.warnt{color:var(--accent);font-weight:600}
 .badge{font-size:12px;font-weight:700;border-radius:8px;padding:3px 8px;background:#f1f0eb}.st-doing .badge{background:#fff4e0;color:#6b4300}.st-done .badge{background:var(--ok-soft);color:var(--ok)}
 body.listing #btnXlsx,body.admin #btnXlsx,body.listing nav,body.listing .bottom,body.listing #btnList,body.listing #btnWord{display:none}
+select.fp{margin-top:12px;max-width:260px}
 </style>
 </head>
 <body>
@@ -243,6 +244,7 @@ const REFS = [['External Ref.','Line Operations Safety (LOSA) Manual (Doc 9803)'
   ['Internal Ref.','Flight Operations Manual (FOM)'],['Internal Ref.','FCTM (B737, A330, B777)'],['Internal Ref.','FCOM (B737, A330, B777)'],['Internal Ref.','POM (B737, A330, B777)']];
 const isThreat = it => it.sec===0 || it.sec===1;
 function cnt(id){const a=A();a.n=a.n||{};return a.n[id]||{}}
+const FPHASE = ['Preflight','Taxi-out','Takeoff','Climb','Cruise','Descent','Approach','Landing','Taxi-in'];
 const RATE = [['1','Poor'],['2','Marginal'],['3','Good'],['4','Outstanding']];
 const BOXES = [['SUMMARY','5. Summary / 심사 종합 요약','TEM 점검 및 안전성과지표 평가 결과를 간략히 요약'],
   ['FINDING','6. Finding(s)','해당 TEM 점검 번호, 관찰 사실, 적용 기준 및 근거'],
@@ -469,7 +471,7 @@ function renderGen(v,a){
       <select id="selType" ${inList?'disabled':''}><option value="">선택…</option>${CFG.types.map(x=>`<option value="${esc(x.id)}" ${a.typeId===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
     </div>
   </div>
-  <div class="card gen">${INFO_FIELDS.filter(([k])=>!(suOf(a)&&suOf(a).hide.includes(k))).concat(suOf(a)?suOf(a).extra:[]).map(([k,l])=>`<div><label>${esc(l)}${inList&&a.auto&&a.auto[k]?'<span class="auto">자동</span>':''}</label><input ${k==='DATE'||k==='DATE2'?'type="date"':'type="text"'} data-g="${k}" value="${esc(a.g[k]||'')}" autocomplete="off"></div>`).join('')}</div>
+  <div class="card gen">${INFO_FIELDS.filter(([k])=>!(suOf(a)&&suOf(a).hide.includes(k))).concat(suOf(a)?suOf(a).extra:[],tpl==='TEM'?[['EMPNO','사번 (심사원)']]:[]).map(([k,l])=>`<div><label>${esc(l)}${inList&&a.auto&&a.auto[k]?'<span class="auto">자동</span>':''}</label><input ${k==='DATE'||k==='DATE2'?'type="date"':'type="text"'} data-g="${k}" value="${esc(k==='EMPNO'?empOf(a):a.g[k]||'')}" autocomplete="off"></div>`).join('')}</div>
   ${isLeg(a)&&multiSector(a.g.ROUTE)?(preLeg(a.g.DATE)?`<div class="note" style="margin-bottom:12px">정책 적용일(${esc(CFG.legFrom)}) 이전 오딧이라 왕복 노선(${esc(a.g.ROUTE)})을 AUDIT NO. 1개로 작성합니다.</div>`:`<div class="note warn" style="margin-bottom:12px">ROUTE에 구간이 2개 이상 입력되어 있습니다(${esc(a.g.ROUTE)}). 이 오딧은 Leg 1개만 기록하세요. 예) ICN-NRT</div>`):''}
   ${usedElsewhere(a.g.AUDITNO)?`<div class="note warn" style="margin-bottom:12px">AUDIT NO. ${esc(a.g.AUDITNO)}는 이 기기의 다른 심사에서 이미 쓰고 있습니다. AUDIT NO. 1개에는 보고서 1부만 작성합니다.</div>`:''}
   ${!t?`<div class="note">AUDIT NO. 또는 오딧 종류를 선택하면 해당 오딧의 체크리스트가 표시됩니다.</div>`:
@@ -488,7 +490,7 @@ function renderGen(v,a){
     lsSet();updateLabel();renderTabs();renderGen(v,a);if(val==='__c'){const ni=v.querySelector('#noIn');if(ni)ni.focus()}};
   const ni=v.querySelector('#noIn');if(ni)ni.oninput=()=>{a.g.AUDITNO=ni.value;a.manualNo=true;updateLabel();touch()};
   const st=v.querySelector('#selType');st.onchange=()=>{a.typeId=st.value;const tt=typeById(st.value);a.tpl=tt?tt.tpl||'':'';touch();updateLabel();renderTabs();renderGen(v,a)};
-  v.querySelectorAll('[data-g]').forEach(el=>{el.oninput=()=>{a.g[el.dataset.g]=el.value;if(a.auto)delete a.auto[el.dataset.g];updateLabel();touch()};
+  v.querySelectorAll('[data-g]').forEach(el=>{el.oninput=()=>{a.g[el.dataset.g]=el.value;if(el.dataset.g==='EMPNO'){try{localStorage.setItem(empKey(a),el.value.trim())}catch(e){}}if(a.auto)delete a.auto[el.dataset.g];updateLabel();touch()};
     if(el.dataset.g==='ROUTE')el.onchange=()=>renderGen(v,a)});
   if(ni)ni.onchange=()=>renderGen(v,a);
 }
@@ -714,6 +716,7 @@ function card(it){
       ${isThreat(it)?ctrs(it):`<div class="seg b"><span class="lbl">Behavior</span><div class="opts">${BEH.map(([c,l])=>`<button class="opt ${a.b[it.id]===c?'on':''}" data-k="b" data-v="${c}">${c}<small>${l}</small></button>`).join('')}</div></div>
       <div class="seg r"><span class="lbl">Result</span><div class="opts">${RES.map(([c,l])=>`<button class="opt ${a.r[it.id]===c?'on':''}" data-k="r" data-v="${c}">${c}<small>${l}</small></button>`).join('')}</div></div>`}
     </div>
+    <select data-fp class="fp" aria-label="Flight Phase"><option value="">Flight Phase 선택…</option>${FPHASE.map(f=>`<option ${(a.fp||{})[it.id]===f?'selected':''}>${f}</option>`).join('')}</select>
     <textarea data-c placeholder="Comments / Observed details / Evidence / Finding No.">${esc(a.c[it.id]||'')}</textarea>
   </div>`;
 }
@@ -732,6 +735,7 @@ function bindCards(v){
       a.n=a.n||{};const o=a.n[id]=a.n[id]||{},c=box.dataset.ctr;o[c]=Math.max(0,Math.min(99,(o[c]||0)+ +btn.dataset.d));
       box.querySelector('.cv').textContent=o[c];box.classList.toggle('on',o[c]>0);mark();touch()}));
     cd.querySelector('[data-c]').oninput=e=>{a.c[id]=e.target.value;mark();touch()};
+    cd.querySelector('[data-fp]').onchange=e=>{a.fp=a.fp||{};a.fp[id]=e.target.value;touch()};
     const m=cd.querySelector('.more');if(m)m.onclick=()=>{const u=cd.querySelector('.det');u.classList.toggle('collapsed');m.textContent=u.classList.contains('collapsed')?'세부항목 모두 보기':'접기'};
   });
 }
@@ -982,6 +986,8 @@ function xlBook(sheets){
   return new Blob([zip(files.map(([n,d])=>[n,enc.encode(d)]))],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 /* ---------- 취합용 시트: 심사 1건 = 1행, 항목 번호를 가로 머리글로 ---------- */
+function empKey(a){return 'twqa_emp_'+(a.g.AUDITOR||'').trim()}
+function empOf(a){if((a.g.EMPNO||'').trim())return a.g.EMPNO.trim();try{return localStorage.getItem(empKey(a))||''}catch(e){return ''}}
 function wideSheet(tpl,recs){
   const H=v=>({v,s:1}),C=v=>({v,s:3}),s=SU[tpl];
   const F=[['AUDITNO','AUDIT NO.'],['DATE','DATE'],['AUDITOR','AUDITOR']].concat(s?s.cover:[['AUDITEES','AUDITEE(S)'],['FLTNO','FLT NO.'],['ROUTE','ROUTE']]);
@@ -991,13 +997,17 @@ function wideSheet(tpl,recs){
     return {name:(tpl+' 취합'),widths:widths.concat(its.map(()=>7)),freeze:[1,1],
       rows:[F.map(f=>H(f[1])).concat(its.map(it=>H(it.no)))].concat(recs.map(a=>base(a).concat(its.map(it=>C((a.s||{})[it.no]||'')))))};
   }
-  const codes=[...BEH,...RES].map(x=>x[0]),n=codes.length;
-  const heads=SECS.flatMap((sec,i)=>[{no:sec.id,items:itemsOf(i)}].concat(itemsOf(i).map(it=>({no:it.id,items:[it]}))));
-  const val=(a,it,c)=>isThreat(it)?(((a.n||{})[it.id]||{})[c]||0):(a.b[it.id]===c||a.r[it.id]===c?1:0);
-  const top=F.map(f=>H(f[1])),low=F.map(()=>H('')),merges=F.map((_,j)=>[0,j,1,j]);
-  heads.forEach(h=>{const c0=top.length;top.push(H(h.no),...Array(n-1).fill(H('')));low.push(...codes.map(H));merges.push([0,c0,0,c0+n-1])});
-  return {name:'TEM 취합',widths:widths.concat(Array(heads.length*n).fill(5)),freeze:[1,2],merges,
-    rows:[top,low].concat(recs.map(a=>base(a).concat(heads.flatMap(h=>codes.map(c=>C(h.items.reduce((t,it)=>t+val(a,it,c),0)))))))};
+  const codes=[...BEH,...RES].map(x=>x[0]);
+  const rows=[['No.','사번','이름','월','날짜','Audit No.','종류','대상','기종','Flight Phase','Phase','Sec.','Subsec.'].concat(codes,['Comment']).map(H)];
+  const sorted=recs.slice().sort((p,q)=>String(p.g.DATE||'').localeCompare(String(q.g.DATE||''))||String(p.g.AUDITNO||'').localeCompare(String(q.g.AUDITNO||'')));
+  sorted.forEach(a=>{
+    const x=CFG.audits.find(y=>y.no===a.g.AUDITNO),t=typeById(a.typeId),m=String(a.g.DATE||'').match(/^\d{4}-(\d{2})/);
+    META.items.filter(it=>isTouched(it.id,a)).forEach(it=>{
+      const sec=SECS[it.sec].id;
+      rows.push([C(rows.length),C(empOf(a)),C(a.g.AUDITOR||''),C(m?+m[1]:''),C(gv(a,'DATE')),a.g.AUDITNO||'',t?t.name.replace(/\s*\+.*$/,''):'',a.g.AUDITEES||'',
+        C((x&&x.ac)||''),C((a.fp||{})[it.id]||''),C(sec[0]==='1'?'Threat':sec[0]==='2'?'Error':'UAS'),C(sec),C(it.id)]
+        .concat(codes.map(c=>C(isThreat(it)?(((a.n||{})[it.id]||{})[c]||0):(a.b[it.id]===c||a.r[it.id]===c?1:0))),[a.c[it.id]||'']))})});
+  return {name:'TEM 취합',widths:[6,11,12,5,12,16,24,14,9,13,9,6,8,5,5,5,5,5,5,44],freeze:[0,1],rows};
 }
 /* 심사 목록에 보이는(필터 적용) 기록 전체를 한 파일로 */
 function exportWide(rows){
