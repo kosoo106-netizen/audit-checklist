@@ -66,6 +66,24 @@ def label_key(s):
     return "AUDITEES" if k.startswith("AUDITEE") else LABELS.get(k)
 
 
+def fix_header_colors(root):
+    """MS Word 는 themeFill(베이지)로 칠하므로 그 위의 흰 글씨가 안 보인다 → 색을 고정하고 글씨를 남색으로."""
+    n = 0
+    for tc in root.iter(W + "tc"):
+        shd = tc.find(W + "tcPr/" + W + "shd")
+        if shd is None or shd.get(W + "themeFill") != "background2":
+            continue
+        for a in ("themeFill", "themeFillShade", "themeFillTint"):
+            shd.attrib.pop(W + a, None)
+        shd.set(W + "fill", "EEECE1")
+        for color in tc.iter(W + "color"):
+            if (color.get(W + "val") or "").upper() == "FFFFFF":
+                color.set(W + "val", "1F3A5F")
+                color.attrib.pop(W + "themeColor", None)
+                n += 1
+    return n
+
+
 def inject(name, root):
     body = root.find(W + "body")
     tables = [t for t in body.iter(W + "tbl")]
@@ -175,6 +193,7 @@ def build(name, path):
             if info.filename == "word/document.xml":
                 root = etree.fromstring(data)
                 found = inject(name, root)
+                print(name, 'white header runs fixed', fix_header_colors(root))
                 data = ser(root)
             elif info.filename.startswith("word/header"):
                 if info.filename.endswith(".xml"):
