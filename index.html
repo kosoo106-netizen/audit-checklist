@@ -932,15 +932,13 @@ function renderAuditList(){
   const all=lf.who?every.filter(r=>namesOf(r.auditor).includes(lf.who)):every,n=k=>all.filter(r=>r.st===k).length;
   $('#hTitle').textContent='심사 목록';$('#curLabel').textContent='AUDIT NO.별 수행 기록';
   const types=[...new Map(all.filter(r=>r.type).map(r=>[r.type,r.typeName])).entries()];
-  v.innerHTML=`<div class="admtop"><h2>심사 목록</h2><button class="btn" id="liBack">작성 화면으로</button><button class="btn" id="liMenu">백업·설정</button><button class="btn blue" id="liWide">취합 Excel</button><button class="btn blue" onclick="document.getElementById('planIn').click()">심사계획 엑셀 불러오기</button></div>
+  v.innerHTML=`<div class="admtop"><h2>심사 목록</h2><button class="btn" id="liBack">작성 화면으로</button><button class="btn" id="liMenu">백업·설정</button><button class="btn primary" id="liWide">전체 Excel 내보내기</button><button class="btn blue" onclick="document.getElementById('planIn').click()">심사계획 엑셀 불러오기</button></div>
   <div class="chips" style="margin-bottom:10px">${[['','전체',all.length],['none',STATUS.none,n('none')],['doing',STATUS.doing,n('doing')],['done',STATUS.done,n('done')]].map(([k,l,c])=>`<button class="chip ${lf.st===k?'on':''}" data-st="${k}">${l} ${c}</button>`).join('')}</div>
   <div class="lifil"><select id="liWho" aria-label="심사원"><option value="">모든 심사원</option>${who.map(x=>`<option value="${esc(x)}" ${lf.who===x?'selected':''}>심사원: ${esc(x)}</option>`).join('')}</select><select id="liType"><option value="">모든 오딧 종류</option>${types.map(([k,nm])=>`<option value="${esc(k)}" ${lf.type===k?'selected':''}>${esc(nm)}</option>`).join('')}</select>
   <input type="text" id="liQ" value="${esc(lf.q)}" placeholder="검색: 번호 · 노선 · 편명 · 이름" autocomplete="off"></div>
   <div id="liBody"></div>`;
-  let shown=[];
   const body=()=>{const q=lf.q.trim().toLowerCase();
     const rows=all.filter(r=>(!lf.st||r.st===lf.st)&&(!lf.type||r.type===lf.type)&&(!q||[r.no,r.route,r.flt,r.auditor,r.auditees,r.date].join(' ').toLowerCase().includes(q)));
-    shown=rows;
     $('#liBody').innerHTML=rows.length?rows.map(r=>{const tot=r.a?totalOf(r.a):0;
       return `<button class="litem st-${r.st}" ${r.id?`data-id="${r.id}"`:`data-no="${esc(r.no)}"`}>
       <span class="li1"><b>${esc(r.no||'(번호 없음)')}</b><span class="badge">${STATUS[r.st]}${r.st!=='none'&&tot?' · '+recCount(r.a)+'/'+tot:''}</span></span>
@@ -951,7 +949,7 @@ function renderAuditList(){
     $('#liBody').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>openRecord(b.dataset.id));
     $('#liBody').querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>openAuditNo(b.dataset.no))};
   body();
-  $('#liWide').onclick=()=>exportWide(shown);
+  $('#liWide').onclick=()=>exportWide(every);
   $('#liBack').onclick=closeList;
   $('#liMenu').onclick=()=>{renderList();$('#dlgList').showModal()};
   v.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{lf.st=b.dataset.st;renderAuditList()});
@@ -1009,7 +1007,7 @@ function wideSheet(tpl,recs){
         .concat(codes.map(c=>C(isThreat(it)?(((a.n||{})[it.id]||{})[c]||0):(a.b[it.id]===c||a.r[it.id]===c?1:0))),[a.c[it.id]||'']))})});
   return {name:'TEM 취합',widths:[6,11,12,5,12,16,24,14,9,13,9,6,8,5,5,5,5,5,5,44],freeze:[0,1],rows};
 }
-/* 심사 목록에 보이는(필터 적용) 기록 전체를 한 파일로 */
+/* 작성 기록 전체를 한 파일로 (화면 필터와 무관) */
 function exportWide(rows){
   const recs=rows.filter(r=>r.a&&r.st!=='none'&&tplOf(r.a)).map(r=>r.a);
   if(!recs.length){toast('취합할 작성 기록이 없습니다');return}

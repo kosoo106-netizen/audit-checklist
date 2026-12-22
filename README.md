@@ -64,4 +64,4 @@ iPad에서는 인터넷이 될 때 앱을 한 번 열었다가 닫고 다시 열
 
 작성 화면 상단의 **Excel 저장**은 Word 보고서와 같은 기록을 .xlsx 파일(기본정보 / Checklist / 안전성과지표 / 요약·Finding)로 만듭니다.
 
-**데이터 취합:** 심사 목록의 **취합 Excel**은 보이는(필터 적용) 작성 기록을 모읍니다. TEM은 기록한 항목 1개 = 1행이며 열은 No. · 사번 · 이름 · 월 · 날짜 · Audit No. · 종류 · 대상 · 기종 · Flight Phase · Phase · Sec. · Subsec. · DA~IC · Comment 입니다. 그 밖의 체크리스트는 심사 1건 = 1행입니다.
+**데이터 취합:** 심사 목록의 **전체 Excel 내보내기**는 화면 필터와 관계없이 모든 작성 기록을 모읍니다. TEM은 기록한 항목 1개 = 1행이며 열은 No. · 사번 · 이름 · 월 · 날짜 · Audit No. · 종류 · 대상 · 기종 · Flight Phase · Phase · Sec. · Subsec. · DA~IC · Comment 입니다. 그 밖의 체크리스트는 심사 1건 = 1행입니다.
