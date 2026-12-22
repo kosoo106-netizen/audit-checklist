@@ -544,6 +544,7 @@ function renderGen(v,a){
       <select id="selType" ${inList?'disabled':''}><option value="">선택…</option>${CFG.types.map(x=>`<option value="${esc(x.id)}" ${a.typeId===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
     </div>
   </div>
+  ${tpl&&needEmp()&&!empOf(a)?empNotice():''}
   ${infoCard(a,inList,t,tpl)}
   ${isLeg(a)&&multiSector(a.g.ROUTE)?(preLeg(a.g.DATE)?`<div class="note" style="margin-bottom:12px">정책 적용일(${esc(CFG.legFrom)}) 이전 오딧이라 왕복 노선(${esc(a.g.ROUTE)})을 AUDIT NO. 1개로 작성합니다.</div>`:`<div class="note warn" style="margin-bottom:12px">ROUTE에 구간이 2개 이상 입력되어 있습니다(${esc(a.g.ROUTE)}). 이 오딧은 Leg 1개만 기록하세요. 예) ICN-NRT</div>`):''}
   ${usedElsewhere(a.g.AUDITNO)?`<div class="note warn" style="margin-bottom:12px">AUDIT NO. ${esc(a.g.AUDITNO)}는 이 기기의 다른 심사에서 이미 쓰고 있습니다. AUDIT NO. 1개에는 보고서 1부만 작성합니다.</div>`:''}
@@ -975,6 +976,8 @@ function applyRoster(rows){
   for(const r of rows.slice(hi+1)){const name=String(r[ni]||'').trim(),no=String(r[ei]||'').trim();
     if(name&&no){try{localStorage.setItem('twqa_emp_'+name,no);n++}catch(e){}}}
   return n}
+function needEmp(){return CFG.audits.some(x=>x.src==='plan')&&!Object.keys(CFG.emp||{}).length}
+function empNotice(){return `<div class="note warn" style="margin-bottom:12px"><b>사번이 아직 없습니다.</b> 계획 파일을 한 번 더 불러오면 심사원 사번이 채워집니다. <button class="sbtn" style="margin-top:6px" onclick="${gsCfg()?'gsPlan()':"document.getElementById('planIn').click()"}">계획 다시 불러오기</button></div>`}
 function applyPlan(list){
   if(list.emp&&Object.keys(list.emp).length)CFG.emp=list.emp;
   for(const x of list){
@@ -1036,6 +1039,7 @@ function renderAuditList(){
     <div class="stats">${[['','전체',all.length],['none',STATUS.none,n('none')],['doing',STATUS.doing,n('doing')],['done','저장 완료',n('done')]].map(([k,l,c])=>`<button class="stat ${k} ${lf.st===k?'on':''}" data-st="${k}" aria-pressed="${lf.st===k}"><b>${c}</b><span>${l}</span></button>`).join('')}</div></div>
   <div class="lifil"><select id="liWho" aria-label="심사원"><option value="">모든 심사원</option>${who.map(x=>`<option value="${esc(x)}" ${lf.who===x?'selected':''}>심사원: ${esc(x)}</option>`).join('')}</select><select id="liType" aria-label="오딧 종류"><option value="">모든 오딧 종류</option>${types.map(([k,nm])=>`<option value="${esc(k)}" ${lf.type===k?'selected':''}>${esc(nm)}</option>`).join('')}</select>
   <input type="text" id="liQ" value="${esc(lf.q)}" placeholder="번호 · 노선 · 편명 · 이름 검색" autocomplete="off"></div>
+  ${needEmp()?empNotice():''}
   <div id="liBody"></div>
   <div class="lfoot"><button id="liNew">＋ 직접 새 심사</button><button id="liWide">전체 Excel 내보내기</button><button class="primary" onclick="gsCfg()?gsPush():openGs()">구글 시트로 보내기</button></div>`;
   const dayName=d=>{const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return d||'날짜 없음';return +m[2]+'월 '+ +m[3]+'일 ('+'일월화수목금토'[new Date(d+'T00:00:00Z').getUTCDay()]+') · '+m[1]};
