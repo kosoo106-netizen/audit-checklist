@@ -161,7 +161,7 @@ body.listing nav,body.listing .bottom,body.listing #btnList,body.listing #btnWor
   <div class="hrow">
     <div class="htitle"><span id="hTitle">오딧 체크리스트</span><small id="curLabel">—</small></div>
     <span class="saved" id="saved"></span>
-    <button class="hbtn" id="btnList">심사 리스트</button>
+    <button class="hbtn" id="btnList">심사 목록</button>
     <button class="hbtn primary" id="btnWord">Word 저장</button>
   </div>
 </header>
@@ -887,8 +887,10 @@ $('#planIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
     toast('심사계획 '+list.length+'건을 불러왔습니다')}
   catch(err){toast('불러오기 실패: '+err.message)}};
 
-/* ---------- 심사 리스트 화면: AUDIT NO.마다 기록 1건 ---------- */
-let listMode=false,lf={st:'',type:'',q:''};
+/* ---------- 심사 목록 화면: AUDIT NO.마다 기록 1건 ---------- */
+let listMode=false,lf={st:'',type:'',q:'',who:''};
+try{lf.who=localStorage.getItem('twqa_list_auditor')||''}catch(e){}
+const namesOf=v=>String(v||'').split(/[,\/·]/).map(x=>x.trim()).filter(Boolean);
 function hasRecord(a){return recCount(a)>0||Object.values(a.spi||{}).some(Boolean)||Object.values(a.x||{}).concat(Object.values(a.sc||{})).some(v=>String(v||'').trim())}
 function recByNo(no){const ids=DB.order.filter(id=>(DB.audits[id].g||{}).AUDITNO===no);return ids.find(id=>hasRecord(DB.audits[id]))||ids[0]}
 function newRecord(){const prev=A(),n=blank();n.aud=(prev.aud||[]).slice();n.audx=prev.audx||'';syncAuditor(n);DB.audits[n.id]=n;DB.order.unshift(n.id);DB.cur=n.id;return n}
@@ -917,12 +919,14 @@ function listRows(){
   return rows.sort((p,q)=>(p.date||'9').localeCompare(q.date||'9')||String(p.no).localeCompare(String(q.no)));
 }
 function renderAuditList(){
-  const v=$('#view'),all=listRows(),n=k=>all.filter(r=>r.st===k).length;
-  $('#hTitle').textContent='심사 리스트';$('#curLabel').textContent='AUDIT NO.별 수행 기록';
+  const v=$('#view'),every=listRows(),who=[...new Set(every.flatMap(r=>namesOf(r.auditor)))].sort((a,b)=>a.localeCompare(b,'ko'));
+  if(lf.who&&!who.includes(lf.who))lf.who='';
+  const all=lf.who?every.filter(r=>namesOf(r.auditor).includes(lf.who)):every,n=k=>all.filter(r=>r.st===k).length;
+  $('#hTitle').textContent='심사 목록';$('#curLabel').textContent='AUDIT NO.별 수행 기록';
   const types=[...new Map(all.filter(r=>r.type).map(r=>[r.type,r.typeName])).entries()];
-  v.innerHTML=`<div class="admtop"><h2>심사 리스트</h2><button class="btn" id="liBack">작성 화면으로</button><button class="btn" id="liMenu">백업·설정</button><button class="btn blue" onclick="document.getElementById('planIn').click()">심사계획 엑셀 불러오기</button></div>
+  v.innerHTML=`<div class="admtop"><h2>심사 목록</h2><button class="btn" id="liBack">작성 화면으로</button><button class="btn" id="liMenu">백업·설정</button><button class="btn blue" onclick="document.getElementById('planIn').click()">심사계획 엑셀 불러오기</button></div>
   <div class="chips" style="margin-bottom:10px">${[['','전체',all.length],['none',STATUS.none,n('none')],['doing',STATUS.doing,n('doing')],['done',STATUS.done,n('done')]].map(([k,l,c])=>`<button class="chip ${lf.st===k?'on':''}" data-st="${k}">${l} ${c}</button>`).join('')}</div>
-  <div class="lifil"><select id="liType"><option value="">모든 오딧 종류</option>${types.map(([k,nm])=>`<option value="${esc(k)}" ${lf.type===k?'selected':''}>${esc(nm)}</option>`).join('')}</select>
+  <div class="lifil"><select id="liWho" aria-label="심사원"><option value="">모든 심사원</option>${who.map(x=>`<option value="${esc(x)}" ${lf.who===x?'selected':''}>심사원: ${esc(x)}</option>`).join('')}</select><select id="liType"><option value="">모든 오딧 종류</option>${types.map(([k,nm])=>`<option value="${esc(k)}" ${lf.type===k?'selected':''}>${esc(nm)}</option>`).join('')}</select>
   <input type="text" id="liQ" value="${esc(lf.q)}" placeholder="검색: 번호 · 노선 · 편명 · 이름" autocomplete="off"></div>
   <div id="liBody"></div>`;
   const body=()=>{const q=lf.q.trim().toLowerCase();
@@ -940,6 +944,7 @@ function renderAuditList(){
   $('#liBack').onclick=closeList;
   $('#liMenu').onclick=()=>{renderList();$('#dlgList').showModal()};
   v.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{lf.st=b.dataset.st;renderAuditList()});
+  $('#liWho').onchange=e=>{lf.who=e.target.value;try{localStorage.setItem('twqa_list_auditor',lf.who)}catch(x){}renderAuditList()};
   $('#liType').onchange=e=>{lf.type=e.target.value;body()};
   $('#liQ').oninput=e=>{lf.q=e.target.value;body()};
 }
@@ -991,7 +996,7 @@ function setHH(){document.documentElement.style.setProperty('--hh',$('#hdr').off
 window.addEventListener('resize',setHH);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)lsSet()});
 
-loadCfg();init();updateLabel();renderTabs();render();setHH();
+loadCfg();init();updateLabel();renderTabs();openList();setHH();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 </script>
 </body>
