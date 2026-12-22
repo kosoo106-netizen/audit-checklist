@@ -957,6 +957,15 @@ function readPlan(sheets){
     out.push({no,typeName:name,type:m?m[1]:'',date,date2:'',flt:planFlight(sched,date,route,ac),route,auditor:g('auditor'),
       division:'',area:route?'':g('route'),auditees:g('auditees'),ac,note:'',src:'plan'})}
   return out}
+/* 심사원명부 시트(이름·사번) → 이 기기에 저장, 사번 칸과 취합 시트에 사용 */
+function applyRoster(rows){
+  if(!rows||!rows.length)return 0;
+  const hi=rows.findIndex(r=>r.some(c=>/사번/.test(String(c||''))));if(hi<0)return 0;
+  const head=Array.from(rows[hi],c=>String(c||'').replace(/\s/g,'')),ni=head.findIndex(h=>/이름|성명|심사원|오디터/.test(h)&&!/사번/.test(h)),ei=head.findIndex(h=>/사번/.test(h));
+  if(ni<0||ei<0)return 0;let n=0;
+  for(const r of rows.slice(hi+1)){const name=String(r[ni]||'').trim(),no=String(r[ei]||'').trim();
+    if(name&&no){try{localStorage.setItem('twqa_emp_'+name,no);n++}catch(e){}}}
+  return n}
 function applyPlan(list){
   for(const x of list){
     if(x.type&&!CFG.types.some(t=>t.id===x.type)){const d=DEFAULT_TYPES.find(t=>t.id===x.type);if(d)CFG.types.push({...d})}
@@ -968,9 +977,9 @@ function applyPlan(list){
   CFG.ver=Date.now();try{localStorage.setItem(SKEY+'_cfg',JSON.stringify(CFG))}catch(e){toast('이 기기에 저장하지 못했습니다. 앱을 닫으면 다시 불러와야 합니다')}
 }
 $('#planIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const list=readPlan(await xlsxSheets(await f.arrayBuffer(),['심사대장','스케줄']));
+  try{const list=readPlan(await xlsxSheets(await f.arrayBuffer(),['심사대장','스케줄','심사원명부']));
     if(!list.length)throw new Error('심사번호가 있는 행이 없습니다. 엑셀에서 파일을 열어 저장한 뒤 다시 불러오세요');
-    applyPlan(list);$('#dlgList').close();updateLabel();renderTabs();render();
+    applyRoster(sheets['심사원명부']);applyPlan(list);$('#dlgList').close();updateLabel();renderTabs();render();
     toast('심사계획 '+list.length+'건을 불러왔습니다')}
   catch(err){toast('불러오기 실패: '+err.message)}};
 
@@ -1157,7 +1166,7 @@ async function gsPlan(auto){
     const o=await gsCall({action:'plan',ver});
     if(!o.unchanged){const list=readPlan(o.sheets);
       if(!list.length)throw new Error('심사번호가 있는 행이 없습니다');
-      applyPlan(list);try{localStorage.setItem('twqa_gsver',o.ver||'')}catch(e){}
+      applyRoster(o.sheets['심사원명부']);applyPlan(list);try{localStorage.setItem('twqa_gsver',o.ver||'')}catch(e){}
       if(!typing()&&(listMode||tabsNow()[tab].key==='gen'))render();
       toast((auto?'심사계획이 갱신되었습니다 ':'심사계획을 불러왔습니다 ')+'('+list.length+'건)')}
     gsStatus('시트 연결됨 · '+hm()+' 확인')}
