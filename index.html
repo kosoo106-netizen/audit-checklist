@@ -512,8 +512,8 @@ function auditLabel(x){const t=typeById(x.type),d=normDate(x.date)+(x.date2?'~'+
 function infoCard(a,inList,t,tpl){
   const fields=INFO_FIELDS.filter(([k])=>!(suOf(a)&&suOf(a).hide.includes(k))).concat(suOf(a)?suOf(a).extra:[]);
   const sum=inList&&!a.editInfo,done=sum?fields.filter(([k])=>(a.g[k]||'').trim()&&a.auto&&a.auto[k]):[],keys=new Set(done.map(f=>f[0]));
-  const inputs=fields.filter(([k])=>!keys.has(k)).concat(tpl?[['EMPNO','사번 (심사원)']]:[]);
-  const grid=inputs.map(([k,l])=>`<div><label>${esc(l)}</label><input ${k==='DATE'||k==='DATE2'?'type="date"':'type="text"'} data-g="${k}" value="${esc(k==='EMPNO'?empOf(a):a.g[k]||'')}" autocomplete="off"></div>`).join('');
+  const inputs=fields.filter(([k])=>!keys.has(k)).concat(tpl?[['_AUD','심사원'],['EMPNO','사번 (심사원)']]:[]);
+  const grid=inputs.map(([k,l])=>k==='_AUD'?`<div><label>${esc(l)}</label><input type="text" value="${esc(a.g.AUDITOR||'')}" placeholder="위에서 심사원을 선택하세요" readonly></div>`:`<div><label>${esc(l)}</label><input ${k==='DATE'||k==='DATE2'?'type="date"':'type="text"'} data-g="${k}" value="${esc(k==='EMPNO'?empOf(a):a.g[k]||'')}" autocomplete="off"></div>`).join('');
   if(!sum)return `<div class="card gen">${grid}</div>`;
   return `<div class="card"><div class="cardh">비행 정보<span class="pill">심사계획에서 자동 입력</span></div>
     <dl class="kv">${done.map(([k,l])=>`<div><dt>${esc(l)}</dt><dd>${esc(a.g[k])}</dd></div>`).join('')}${t?`<div><dt>오딧 종류</dt><dd>${esc(t.name.replace(/\s*\+.*$/,''))}</dd></div>`:''}</dl>
@@ -556,8 +556,9 @@ function renderGen(v,a){
     <h2 style="font-size:16px;margin-top:18px">2. Reference Document / 참조 문서</h2>
     <div class="card refs"><table><thead><tr><th>No.</th><th>문서 구분</th><th>문서 번호 / 명칭</th></tr></thead><tbody>${REFS.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div></details>`:''}`;
   const ed=v.querySelector('[data-editinfo]');if(ed)ed.onclick=()=>{a.editInfo=true;touch();renderGen(v,a)};
-  v.querySelectorAll('[data-aud]').forEach(b=>b.onclick=()=>{const n=b.dataset.aud;a.aud=a.aud.includes(n)?a.aud.filter(x=>x!==n):a.aud.concat(n);syncAuditor(a);touch();renderGen(v,a)});
-  const ax=v.querySelector('#audx');if(ax)ax.oninput=()=>{a.audx=ax.value;syncAuditor(a);touch()};
+  v.querySelectorAll('[data-aud]').forEach(b=>b.onclick=()=>{const n=b.dataset.aud;a.aud=a.aud.includes(n)?a.aud.filter(x=>x!==n):a.aud.concat(n);delete a.g.EMPNO;syncAuditor(a);touch();renderGen(v,a)});
+  const ax=v.querySelector('#audx');if(ax)ax.oninput=()=>{a.audx=ax.value;delete a.g.EMPNO;syncAuditor(a);touch()};
+  if(ax)ax.onchange=()=>renderGen(v,a);
   const sn=v.querySelector('#selNo');if(sn)sn.onchange=()=>{
     const val=sn.value;
     if(val==='__c'||!val){if(hasRecord(a)&&(a.g.AUDITNO||'').trim())a=newRecord();a.fromList=false;a.manualNo=val==='__c';a.g.AUDITNO='';a.auto={}}
@@ -576,7 +577,8 @@ function pickAudit(a,x){if(!x)return;
   for(const k in map){const v=(map[k]||'').trim();if(v){a.g[k]=v;a.auto[k]=1}}
   a.auto0={...a.auto};
   const t=typeById(x.type);a.typeId=t?t.id:'';a.tpl=t?t.tpl||'':'';
-  if(!a.aud.length&&!(a.audx||'').trim()&&x.auditor){
+  if(x.auditor){
+    a.audx='';delete a.g.EMPNO;
     const names=String(x.auditor).split(/[,\/·]/).map(s=>s.trim()).filter(Boolean);
     a.aud=names.filter(n=>CFG.auditors.includes(n));const rest=names.filter(n=>!CFG.auditors.includes(n));if(rest.length)a.audx=rest.join(', ');syncAuditor(a)}
 }
@@ -986,7 +988,7 @@ function applyPlan(list){
     delete x.typeName}
   const nos=new Set(list.map(x=>x.no));
   CFG.audits=CFG.audits.filter(x=>x.src!=='plan'&&!nos.has(x.no)).concat(list);
-  const names=new Set(CFG.auditors);list.forEach(x=>x.auditor.split(/[,\/·]/).map(s=>s.trim()).filter(Boolean).forEach(n=>names.add(n)));CFG.auditors=[...names];
+  const names=new Set(CFG.auditors.concat(Object.keys(list.emp||{})));list.forEach(x=>x.auditor.split(/[,\/·]/).map(s=>s.trim()).filter(Boolean).forEach(n=>names.add(n)));CFG.auditors=[...names];
   CFG.ver=Date.now();try{localStorage.setItem(SKEY+'_cfg',JSON.stringify(CFG))}catch(e){toast('이 기기에 저장하지 못했습니다. 앱을 닫으면 다시 불러와야 합니다')}
 }
 $('#planIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -1095,7 +1097,7 @@ function xlBook(sheets){
 /* ---------- 취합용 시트: 심사 1건 = 1행, 항목 번호를 가로 머리글로 ---------- */
 function empKey(a){return 'twqa_emp_'+(a.g.AUDITOR||'').trim()}
 function empOf(a){if((a.g.EMPNO||'').trim())return a.g.EMPNO.trim();
-  return namesOf(a.g.AUDITOR).map(n=>{let v='';try{v=localStorage.getItem('twqa_emp_'+n)||''}catch(e){}return v||(CFG.emp||{})[n]||''}).filter(Boolean).join(', ')}
+  return namesOf(a.g.AUDITOR).map(n=>{let v='';try{v=localStorage.getItem('twqa_emp_'+n)||''}catch(e){}return (CFG.emp||{})[n]||v}).filter(Boolean).join(', ')}
 function wideSheet(tpl,recs){
   const H=v=>({v,s:1}),C=v=>({v,s:3}),s=SU[tpl];
   const F=[['AUDITNO','AUDIT NO.'],['DATE','DATE'],['AUDITOR','AUDITOR']].concat(s?s.cover:[['AUDITEES','AUDITEE(S)'],['FLTNO','FLT NO.'],['ROUTE','ROUTE']]);
