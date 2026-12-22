@@ -175,6 +175,7 @@ table.at td.bad input,table.at td.bad select{border-color:var(--accent);backgrou
   <div class="alist" id="alist"></div>
   <div class="dlgbtns">
     <button class="sbtn" id="btnNew">＋ 다음 Leg 새 심사</button>
+    <button class="sbtn" onclick="document.getElementById('planIn').click()">심사계획 엑셀 불러오기</button>
     <button class="sbtn" id="btnBackup">백업 파일 저장</button>
     <button class="sbtn" id="btnRestore">백업·설정 불러오기</button>
     <button class="sbtn" id="btnCopy">데이터 복사</button>
@@ -208,6 +209,7 @@ table.at td.bad input,table.at td.bad select{border-color:var(--accent);backgrou
   <label class="chk" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="xlReplace" style="width:22px;height:22px"> 기존 Audit No. 목록을 지우고 새로 채우기</label>
   <div class="dlgbtns"><button class="sbtn" id="xlGo">가져오기</button><button class="sbtn" id="xlClose" style="margin-left:auto">닫기</button></div>
 </div></dialog>
+<input type="file" id="planIn" accept=".xlsx" hidden>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -450,6 +452,7 @@ function renderGen(v,a){
       ${(CFG.custom||!CFG.auditors.length)?`<input type="text" id="audx" value="${esc(a.audx||'')}" placeholder="${CFG.auditors.length?'목록에 없으면 직접 입력':'오디터 이름'}" autocomplete="off" style="margin-top:${CFG.auditors.length?8:0}px">`:''}
     </div>
     <div class="fblock"><span class="flabel">AUDIT NO. · 오딧 넘버</span>
+      <button class="sbtn" style="margin-bottom:8px" onclick="document.getElementById('planIn').click()">심사계획 엑셀 불러오기</button>
       ${CFG.audits.length?`<select id="selNo"><option value="">선택…</option>
         ${mine.length?`<optgroup label="내 배정 오딧">${mine.map(opt).join('')}</optgroup><optgroup label="전체 오딧">${others.map(opt).join('')}</optgroup>`:others.map(opt).join('')}
         ${CFG.custom?`<option value="__c" ${selVal==='__c'?'selected':''}>직접 입력…</option>`:''}</select>`:''}
@@ -552,7 +555,7 @@ function renderAdmin(){
     <div class="numfmt"><span class="flabel" style="margin:0">자동 채번 형식</span><input type="text" id="numFmt" value="${esc(CFG.numFmt)}"><button class="btn sm blue" id="autoNo">빈 AUDIT NO. 자동 채번</button></div>
     <div class="hint" style="margin:0 0 10px">{YY}=DATE의 연도 2자리, {CODE}=오딧 종류 코드(분야), {NN}/{NNN}=종류·연도별 일련번호 2자리/3자리(기존 최대 번호 다음부터, 날짜순). 예) OQ-27-01-01</div>
     ${issuesHtml()}
-    <div class="dlgbtns" style="margin:0 0 10px"><button class="btn sm blue" id="addAud">＋ 행 추가</button><button class="btn sm" id="xlIn">엑셀에서 붙여넣기</button><button class="btn sm" id="xlOut">엑셀용으로 복사</button><button class="btn sm" id="sortAud">날짜순 정렬</button></div>
+    <div class="dlgbtns" style="margin:0 0 10px"><button class="btn sm blue" id="addAud">＋ 행 추가</button><button class="btn sm blue" onclick="document.getElementById('planIn').click()">심사계획 엑셀 불러오기</button><button class="btn sm" id="xlIn">엑셀에서 붙여넣기</button><button class="btn sm" id="xlOut">엑셀용으로 복사</button><button class="btn sm" id="sortAud">날짜순 정렬</button></div>
     ${CFG.audits.length?`<div class="tscroll"><table class="at"><thead><tr>${AUD_COLS.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>
     ${CFG.audits.map((x,i)=>`<tr>${AUD_COLS.map(([k,,ty])=>`<td class="${(ISS[i]||{})[k]?'bad':''}" title="${esc((ISS[i]||{})[k]||'')}">${ty==='type'?`<select data-ai="${i}" data-ak="${k}">${typeOpts(x.type)}</select>`:
       `<input type="${ty==='date'?'date':'text'}" data-ai="${i}" data-ak="${k}" value="${esc(ty==='date'?normDate(x[k]):x[k]||'')}" ${ty==='aud'?'list="audList"':''} autocomplete="off">`}</td>`).join('')}<td class="del"><button class="xbtn" data-adel="${i}" aria-label="삭제">✕</button></td></tr>`).join('')}
@@ -802,6 +805,78 @@ function exportWord(){
     toast('Word 파일을 만들었습니다: '+fname(a,'docx'));
   }catch(e){toast('Word 파일 생성 중 오류: '+e.message)}
 }
+
+/* ---------- 심사계획 엑셀(.xlsx) 불러오기 — 심사대장 시트 기준, 기기 안에서만 읽음 ---------- */
+async function xlsxSheets(buf,names){
+  const u=new Uint8Array(buf),dv=new DataView(buf),dec=new TextDecoder();
+  let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('엑셀(.xlsx) 파일이 아닙니다');
+  const files={};let p=dv.getUint32(e+16,true);
+  for(let i=dv.getUint16(e+10,true);i>0;i--){
+    const nl=dv.getUint16(p+28,true),off=dv.getUint32(p+42,true);
+    files[dec.decode(u.subarray(p+46,p+46+nl))]={m:dv.getUint16(p+10,true),size:dv.getUint32(p+20,true),off};
+    p+=46+nl+dv.getUint16(p+30,true)+dv.getUint16(p+32,true)}
+  const xml=async n=>{const f=files[n];if(!f)return null;
+    const st=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true),d=u.subarray(st,st+f.size);
+    let t;if(!f.m)t=dec.decode(d);else{if(typeof DecompressionStream==='undefined')throw new Error('이 기기에서는 엑셀을 읽을 수 없습니다 (iPadOS 16.4 이상 필요)');
+      t=await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
+    return new DOMParser().parseFromString(t,'application/xml')};
+  const tags=(n,t)=>Array.from(n.getElementsByTagName(t));
+  const ssx=await xml('xl/sharedStrings.xml');
+  const ss=ssx?tags(ssx,'si').map(si=>tags(si,'t').filter(t=>t.parentNode.nodeName!=='rPh').map(t=>t.textContent).join('')):[];
+  const rel={};tags(await xml('xl/_rels/workbook.xml.rels'),'Relationship').forEach(r=>rel[r.getAttribute('Id')]=r.getAttribute('Target').replace(/^\/?(xl\/)?/,'xl/'));
+  const out={};
+  for(const sh of tags(await xml('xl/workbook.xml'),'sheet')){
+    const name=sh.getAttribute('name');if(!names.includes(name))continue;
+    out[name]=tags(await xml(rel[sh.getAttribute('r:id')]),'row').map(row=>{const cells=[];
+      tags(row,'c').forEach(c=>{let col=0;for(const ch of c.getAttribute('r').replace(/\d+$/,''))col=col*26+ch.charCodeAt(0)-64;
+        const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];
+        cells[col-1]=t==='inlineStr'?tags(c,'t').map(x=>x.textContent).join(''):!v?'':t==='s'?ss[+v.textContent]:v.textContent});
+      return cells})}
+  return out;
+}
+const PLAN_TYPES=[[/line\s*safety|area,?\s*route|\bLSA\b/i,'t_lsa'],[/line\s*checker/i,'t_lcp'],[/line\s*instructor/i,'t_lip'],[/sim\s*checker/i,'t_scp'],
+  [/sim\s*instructor/i,'t_sip'],[/ground\s*school/i,'t_gs'],[/external\s*service/i,'t_esp'],[/부서|department/i,'t_dept'],[/iosa/i,'t_iosa']];
+function xlDate(v){v=String(v||'').trim();if(/^\d{5}(\.\d+)?$/.test(v))return new Date(Date.UTC(1899,11,30)+Math.floor(+v)*864e5).toISOString().slice(0,10);
+  const d=normDate(v);return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:''}
+/* 스케줄 시트에서 날짜·요일·구간이 맞는 편명. 후보가 1개일 때만 사용 */
+function planFlight(sched,date,route,ac){
+  const [dep,arr]=route.split('-');if(!date||!arr)return '';
+  const dow=String(new Date(date+'T00:00:00Z').getUTCDay()||7);
+  let c=sched.filter(r=>r[1]===dep&&r[3]===arr&&String(r[6]||'').includes(dow)&&xlDate(r[14])<=date&&date<=xlDate(r[15]));
+  const same=c.filter(r=>r[17]===ac);if(same.length)c=same;
+  const f=[...new Set(c.map(r=>r[0]))];return f.length===1?f[0]:''}
+function readPlan(sheets){
+  const rows=sheets['심사대장'];if(!rows)throw new Error('심사대장 시트가 없습니다');
+  const hi=rows.findIndex(r=>r.some(c=>String(c||'').replace(/\s/g,'')==='심사번호'));
+  if(hi<0)throw new Error('심사대장에서 심사번호 머리글을 찾지 못했습니다');
+  const head=Array.from(rows[hi],c=>String(c||'').replace(/\s/g,''));
+  const col=k=>head.findIndex(h=>h.startsWith(k));
+  const I={no:col('심사번호'),date:col('실시일'),type:col('심사종류'),route:col('노선'),leg:col('구간'),auditor:col('오디터'),auditees:col('Auditee'),ac:col('심사기종')};
+  const sched=sheets['스케줄']||[],out=[];
+  for(const r of rows.slice(hi+1)){
+    const g=k=>I[k]<0?'':String(r[I[k]]||'').trim(),no=g('no');
+    if(!no||no==='미부여')continue;
+    const date=xlDate(g('date')),ac=g('ac'),route=g('leg').replace(/\s*(→|->|~|–)\s*/g,'-'),name=g('type'),m=PLAN_TYPES.find(([re])=>re.test(name));
+    out.push({no,typeName:name,type:m?m[1]:'',date,date2:'',flt:planFlight(sched,date,route,ac),route,auditor:g('auditor'),
+      division:'',area:route?'':g('route'),auditees:g('auditees'),ac,note:'',src:'plan'})}
+  return out}
+function applyPlan(list){
+  for(const x of list){
+    if(x.type&&!CFG.types.some(t=>t.id===x.type)){const d=DEFAULT_TYPES.find(t=>t.id===x.type);if(d)CFG.types.push({...d})}
+    if(!x.type&&x.typeName){let t=CFG.types.find(t=>t.name===x.typeName);if(!t){t={id:uid('t'),name:x.typeName,code:'',leg:false,tpl:''};CFG.types.push(t)}x.type=t.id}
+    delete x.typeName}
+  const nos=new Set(list.map(x=>x.no));
+  CFG.audits=CFG.audits.filter(x=>x.src!=='plan'&&!nos.has(x.no)).concat(list);
+  const names=new Set(CFG.auditors);list.forEach(x=>x.auditor.split(/[,\/·]/).map(s=>s.trim()).filter(Boolean).forEach(n=>names.add(n)));CFG.auditors=[...names];
+  CFG.ver=Date.now();try{localStorage.setItem(SKEY+'_cfg',JSON.stringify(CFG))}catch(e){toast('이 기기에 저장하지 못했습니다. 앱을 닫으면 다시 불러와야 합니다')}
+}
+$('#planIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const list=readPlan(await xlsxSheets(await f.arrayBuffer(),['심사대장','스케줄']));
+    if(!list.length)throw new Error('심사번호가 있는 행이 없습니다. 엑셀에서 파일을 열어 저장한 뒤 다시 불러오세요');
+    applyPlan(list);$('#dlgList').close();updateLabel();renderTabs();render();
+    toast('심사계획 '+list.length+'건을 불러왔습니다')}
+  catch(err){toast('불러오기 실패: '+err.message)}};
 
 /* ---------- audit list / backup ---------- */
 function backupText(){return JSON.stringify({app:'twqa_tem',v:2,db:DB})}
