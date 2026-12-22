@@ -155,14 +155,63 @@ table.at td.bad input,table.at td.bad select{border-color:var(--accent);backgrou
 .badge{font-size:12px;font-weight:700;border-radius:8px;padding:3px 8px;background:#f1f0eb}.st-doing .badge{background:#fff4e0;color:#6b4300}.st-done .badge{background:var(--ok-soft);color:var(--ok)}
 body.listing #btnXlsx,body.admin #btnXlsx,body.listing nav,body.listing .bottom,body.listing #btnList,body.listing #btnWord{display:none}
 select.fp{margin-top:12px;max-width:260px}
+/* ---------- 디자인 개선 ---------- */
+:root{--bg:#F4F3F0;--ink:#17202E;--sub:#5B6472;--line:#E1DED6;--navy:#15233B;--accent:#9E2B3C;--accent-soft:#F7E9EB;--b1:#15233B;--b1s:#E9EEF7;--ok:#14603B;--ok-soft:#DCF1E6;--warn:#8A5A00}
+body{font-family:"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+header{background:var(--navy);padding-left:18px;padding-right:18px}
+.htitle{font-size:19px;font-weight:800}.htitle small{color:#CBD3E1}
+.hbtn{background:transparent;border:1px solid #52617A}.hbtn.primary{background:var(--accent);border-color:var(--accent)}
+nav button{font-size:15px;min-height:52px}nav button.on{font-weight:800}
+.card{border-radius:16px;padding:18px}.card.touched{border-color:#8FA0C0;box-shadow:none}
+.bottom button{min-height:52px;font-size:16px}.bottom button.primary{background:var(--navy);border-color:var(--navy)}
+.bottom button.primary.save{background:var(--accent);border-color:var(--accent)}
+.card.open{border:2px solid var(--navy)}
+.irow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:60px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 18px;margin-bottom:10px}
+.irow .ino{min-width:52px}.irow .nm{flex:1;font-weight:700;font-size:16px}.irow .sm{font-size:13px;color:var(--sub);text-align:right}
+.irow.touched{background:var(--b1s);border-color:#8FA0C0}
+.fpl{font-size:12px;font-weight:700;color:var(--sub);margin-top:14px}
+.fps{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.fpb{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #C9C5BB;background:#fff;font-weight:700;font-size:13px}
+.fpb.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.ctr button[data-d="1"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 14px}
+.kv dt{font-size:12px;color:var(--sub)}.kv dd{margin:2px 0 0;font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.cardh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;font-weight:800;font-size:17px}
+.pill{font-size:12px;font-weight:700;border-radius:20px;padding:5px 10px;background:var(--ok-soft);color:var(--ok)}
+details.ref{background:#fff;border:1px solid var(--line);border-radius:16px;padding:0 18px 4px;margin-top:12px}
+details.ref summary{min-height:52px;line-height:52px;font-weight:700;cursor:pointer}
+/* 심사 목록 */
+body.listing header{display:none}
+.hero{background:var(--navy);color:#fff;border-radius:18px;padding:22px 22px 20px;margin-bottom:14px}
+.hero .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.hero .eyebrow{font-size:11px;font-weight:700;letter-spacing:.14em;color:#C9B79C}
+.hero h2{margin:0;font-size:28px;font-weight:800}
+.hero .acts{display:flex;gap:8px;flex-wrap:wrap}
+.hero .acts button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #52617A;background:transparent;color:#fff;font-weight:700;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stat{text-align:left;border:0;border-radius:12px;padding:10px 14px;background:#223352;color:#fff;display:flex;flex-direction:column}
+.stat b{font-size:28px;font-weight:800;line-height:1.2}.stat span{font-size:13px;color:#CBD3E1}
+.stat.doing b{color:#F2C46D}.stat.done b{color:#86D3A8}
+.stat.on{background:#fff;color:var(--navy)}.stat.on b{color:var(--navy)}.stat.on span{color:var(--navy);font-weight:700}
+.day{margin:16px 2px 8px;font-size:13px;font-weight:700;color:var(--sub)}
+.litem{display:grid;grid-template-columns:180px minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid var(--line);border-left:1px solid var(--line);border-radius:14px;padding:13px 18px}
+.litem.st-doing,.litem.st-done{border-left-color:var(--line)}
+.litem .c{display:flex;flex-direction:column;min-width:0}.litem .rt{font-size:21px;font-weight:800}.litem .no{font-size:15px;font-weight:700}
+.lifil select,.lifil input{min-width:0;max-width:100%}
+.badge{border-radius:20px;padding:6px 10px;white-space:nowrap;justify-self:end}
+.litem .warnt{grid-column:1/-1}
+.lfoot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 14px;padding-bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;z-index:20}
+.lfoot button{min-height:52px;border-radius:12px;border:1px solid #C9C5BB;background:#fff;font-weight:700;font-size:16px;flex:1;max-width:320px}
+.lfoot button.primary{background:var(--accent);border-color:var(--accent);color:#fff;flex:2;max-width:640px}
+@media (max-width:620px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.litem{grid-template-columns:1fr auto}.litem .c.mid{grid-column:1/-1;order:3}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <header id="hdr">
   <div class="hrow">
+    <button class="hbtn" id="btnList">← 목록</button>
     <div class="htitle"><span id="hTitle">오딧 체크리스트</span><small id="curLabel">—</small></div>
     <span class="saved" id="saved"></span>
-    <button class="hbtn" id="btnList">심사 목록</button>
     <button class="hbtn" id="btnXlsx">Excel 저장</button>
     <button class="hbtn primary" id="btnWord">Word 저장</button>
   </div>
@@ -437,8 +486,11 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');cl
 function itemsOf(i){return META.items.filter(x=>x.sec===i)}
 function isTouched(id,a){a=a||A();const n=(a.n||{})[id]||{};return !!(a.b[id]||a.r[id]||Object.values(n).some(v=>v>0)||(a.c[id]||'').trim())}
 function auditName(a){const g=a.g||{};return [g.AUDITNO,g.DATE,g.FLTNO,g.ROUTE].filter(Boolean).join(' · ')||'(새 심사 · 미입력)'}
-function updateLabel(){const a=A(),t=typeById(a.typeId);$('#curLabel').textContent=auditName(a);
-  $('#hTitle').textContent=t?t.name:(tplOf(a)?TPLS[tplOf(a)].name:'오딧 체크리스트')}
+function updateLabel(){const a=A(),t=typeById(a.typeId),g=a.g||{},tpl=tplOf(a);
+  const main=[String(g.ROUTE||'').replace('-',' → '),g.FLTNO].filter(Boolean).join(' · ');
+  const tot=suOf(a)?suItems(suOf(a)).length:tpl==='TEM'?META.items.length:0;
+  $('#hTitle').textContent=main||(t?t.name:'오딧 체크리스트');
+  $('#curLabel').textContent=[g.AUDITNO||'(AUDIT NO. 없음)',tot?'기록 '+recCount(a)+' / '+tot:'',main&&t?t.name.replace(/\s*\+.*$/,''):g.DATE].filter(Boolean).join(' · ')}
 function syncAuditor(a){a.g.AUDITOR=a.aud.concat((a.audx||'').trim()?[a.audx.trim()]:[]).join(', ')}
 function normDate(s){s=String(s||'').trim();let m=s.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
   m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return m[3]+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0');return s}
@@ -446,6 +498,16 @@ function normDate(s){s=String(s||'').trim();let m=s.match(/^(\d{4})\D+(\d{1,2})\
 /* ---------- 기본정보 (General) ---------- */
 const INFO_FIELDS=[['DATE','DATE (시작일)'],['DATE2','종료일 (여러 날일 때)'],['FLTNO','FLT NO.'],['ROUTE','ROUTE'],['AUDITEES','AUDITEE(S)'],['AUDITDIVISION','AUDIT DIVISION'],['AUDITAREA','AUDIT AREA']];
 function auditLabel(x){const t=typeById(x.type),d=normDate(x.date)+(x.date2?'~'+normDate(x.date2).slice(5):'');return [x.no,t?(t.code&&!/^\d+$/.test(t.code)?t.code:t.name.replace(/\s*\+.*$/,'')):'',[d,x.flt,x.route].filter(Boolean).join(' '),x.auditor].filter(Boolean).join(' · ')}
+function infoCard(a,inList,t,tpl){
+  const fields=INFO_FIELDS.filter(([k])=>!(suOf(a)&&suOf(a).hide.includes(k))).concat(suOf(a)?suOf(a).extra:[]);
+  const sum=inList&&!a.editInfo,done=sum?fields.filter(([k])=>(a.g[k]||'').trim()&&a.auto&&a.auto[k]):[],keys=new Set(done.map(f=>f[0]));
+  const inputs=fields.filter(([k])=>!keys.has(k)).concat(tpl==='TEM'?[['EMPNO','사번 (심사원)']]:[]);
+  const grid=inputs.map(([k,l])=>`<div><label>${esc(l)}</label><input ${k==='DATE'||k==='DATE2'?'type="date"':'type="text"'} data-g="${k}" value="${esc(k==='EMPNO'?empOf(a):a.g[k]||'')}" autocomplete="off"></div>`).join('');
+  if(!sum)return `<div class="card gen">${grid}</div>`;
+  return `<div class="card"><div class="cardh">비행 정보<span class="pill">심사계획에서 자동 입력</span></div>
+    <dl class="kv">${done.map(([k,l])=>`<div><dt>${esc(l)}</dt><dd>${esc(a.g[k])}</dd></div>`).join('')}${t?`<div><dt>오딧 종류</dt><dd>${esc(t.name.replace(/\s*\+.*$/,''))}</dd></div>`:''}</dl>
+    <button class="sbtn" data-editinfo>값 수정</button></div>${grid?`<div class="card gen">${grid}</div>`:''}`;
+}
 function renderGen(v,a){
   const mine=CFG.audits.filter(x=>a.aud.length&&a.aud.some(n=>String(x.auditor||'').split(/[,\/·]/).map(s=>s.trim()).includes(n)));
   const others=CFG.audits.filter(x=>!mine.includes(x));
@@ -471,16 +533,17 @@ function renderGen(v,a){
       <select id="selType" ${inList?'disabled':''}><option value="">선택…</option>${CFG.types.map(x=>`<option value="${esc(x.id)}" ${a.typeId===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
     </div>
   </div>
-  <div class="card gen">${INFO_FIELDS.filter(([k])=>!(suOf(a)&&suOf(a).hide.includes(k))).concat(suOf(a)?suOf(a).extra:[],tpl==='TEM'?[['EMPNO','사번 (심사원)']]:[]).map(([k,l])=>`<div><label>${esc(l)}${inList&&a.auto&&a.auto[k]?'<span class="auto">자동</span>':''}</label><input ${k==='DATE'||k==='DATE2'?'type="date"':'type="text"'} data-g="${k}" value="${esc(k==='EMPNO'?empOf(a):a.g[k]||'')}" autocomplete="off"></div>`).join('')}</div>
+  ${infoCard(a,inList,t,tpl)}
   ${isLeg(a)&&multiSector(a.g.ROUTE)?(preLeg(a.g.DATE)?`<div class="note" style="margin-bottom:12px">정책 적용일(${esc(CFG.legFrom)}) 이전 오딧이라 왕복 노선(${esc(a.g.ROUTE)})을 AUDIT NO. 1개로 작성합니다.</div>`:`<div class="note warn" style="margin-bottom:12px">ROUTE에 구간이 2개 이상 입력되어 있습니다(${esc(a.g.ROUTE)}). 이 오딧은 Leg 1개만 기록하세요. 예) ICN-NRT</div>`):''}
   ${usedElsewhere(a.g.AUDITNO)?`<div class="note warn" style="margin-bottom:12px">AUDIT NO. ${esc(a.g.AUDITNO)}는 이 기기의 다른 심사에서 이미 쓰고 있습니다. AUDIT NO. 1개에는 보고서 1부만 작성합니다.</div>`:''}
   ${!t?`<div class="note">AUDIT NO. 또는 오딧 종류를 선택하면 해당 오딧의 체크리스트가 표시됩니다.</div>`:
     !tpl?`<div class="note warn"><b>${esc(t.name)}</b>에는 아직 체크리스트 양식이 연결되지 않았습니다. 관리자에게 문의하세요.</div>`:
     `<div class="note">체크리스트: <b>${esc(TPLS[tpl].name)}</b> — 상단 탭에서 작성하세요.</div>`}
-  ${tpl==='TEM'?`<div class="legend" style="margin-top:14px"><span><b>Behavior</b> DA Detected &amp; Action · DI Detected &amp; ignored · UD Undetected</span><span><b>Result</b> UAS Undesired aircraft states · AE Additional Error · IC Inconsequential</span></div>
+  ${tpl==='TEM'?`<details class="ref"><summary>참조 문서 · 평가 코드 보기</summary><div class="legend" style="margin-top:6px"><span><b>Behavior</b> DA Detected &amp; Action · DI Detected &amp; ignored · UD Undetected</span><span><b>Result</b> UAS Undesired aircraft states · AE Additional Error · IC Inconsequential</span></div>
     <p class="hint"><b>Threat(1.1·1.2)</b> 항목은 DA/DI/UD·UAS/AE/IC별 <b>발생 횟수</b>를 ＋/－로 기록합니다. <b>Error·UAS(2.x·3.x)</b> 항목은 버튼을 한 번 누르면 선택, 다시 누르면 해제됩니다.</p>
     <h2 style="font-size:16px;margin-top:18px">2. Reference Document / 참조 문서</h2>
-    <div class="card refs"><table><thead><tr><th>No.</th><th>문서 구분</th><th>문서 번호 / 명칭</th></tr></thead><tbody>${REFS.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+    <div class="card refs"><table><thead><tr><th>No.</th><th>문서 구분</th><th>문서 번호 / 명칭</th></tr></thead><tbody>${REFS.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div></details>`:''}`;
+  const ed=v.querySelector('[data-editinfo]');if(ed)ed.onclick=()=>{a.editInfo=true;touch();renderGen(v,a)};
   v.querySelectorAll('[data-aud]').forEach(b=>b.onclick=()=>{const n=b.dataset.aud;a.aud=a.aud.includes(n)?a.aud.filter(x=>x!==n):a.aud.concat(n);syncAuditor(a);touch();renderGen(v,a)});
   const ax=v.querySelector('#audx');if(ax)ax.oninput=()=>{a.audx=ax.value;syncAuditor(a);touch()};
   const sn=v.querySelector('#selNo');if(sn)sn.onchange=()=>{
@@ -678,15 +741,17 @@ function render(){
   if(admin){renderAdmin();return}
   if(listMode){renderAuditList();return}
   const T=tabsNow(),t=T[tab],a=A(),v=$('#view'),last=tab===T.length-1;
-  $('#btnPrev').disabled=tab===0;$('#btnNext').textContent=last&&tplOf(a)?'Word 저장':'다음 ▶';$('#btnNext').disabled=last&&!tplOf(a);
+  $('#btnPrev').disabled=tab===0;$('#btnPrev').textContent=tab?'← '+T[tab-1].label:'← 이전';
+  $('#btnNext').textContent=last&&tplOf(a)?'Word 저장':T[tab+1]?'다음: '+T[tab+1].label+' →':'다음 →';$('#btnNext').classList.toggle('save',!!(last&&tplOf(a)));$('#btnNext').disabled=last&&!tplOf(a);
   if(t.key==='gen'){renderGen(v,a)}
   else if(t.qsec!==undefined){renderSU(v,a,t.qsec)}
   else if(t.key==='qsum'){renderSUSum(v,a)}
   else if(t.sec!==undefined){
     const s=SECS[t.sec];
     v.innerHTML=`<h2>${esc(s.id==='3'?'3.8':'3.'+(t.sec+1))}. ${esc(s.name)}</h2><p class="hint">해당하는 항목만 선택·기록하세요. 구체적인 상황과 증빙, 관련 Finding/Observation 번호는 Comments에 적습니다.</p>`+
-    itemsOf(t.sec).map(it=>card(it)).join('');
+    itemsOf(t.sec).map(it=>it.id===openItemOf(t.sec)?card(it):row(it)).join('');
     bindCards(v);
+    v.querySelectorAll('[data-openitem]').forEach(b=>b.onclick=()=>{openItem=b.dataset.openitem;render();const c=v.querySelector('[data-card]');if(c)c.scrollIntoView({block:'center'})});
   }else if(t.key==='spi'){
     const isT=tplOf(a)==='TEM',SL=spiOf(a);
     v.innerHTML=`<h2>${isT?'4. ':''}안전성과지표 이행사항 확인</h2>
@@ -707,16 +772,20 @@ function render(){
 }
 function summ(x,a){if(isThreat(x)){const n=(a.n||{})[x.id]||{};const t=[...BEH,...RES].filter(([c])=>n[c]>0).map(([c])=>c+' '+n[c]+'회');return t.join(' · ')||'횟수 없음'}
   return [a.b[x.id],a.r[x.id]].filter(Boolean).join(' / ')||'선택 없음'}
+let openItem='';
+function openItemOf(sec){const l=itemsOf(sec);return l.some(x=>x.id===openItem)?openItem:l[0].id}
+function row(it){const a=A(),on=isTouched(it.id);
+  return `<button class="irow ${on?'touched':''}" data-openitem="${it.id}"><span class="ino">${esc(it.id)}</span><span class="nm">${esc(it.title)}</span><span class="sm">${on?esc(summ(it,a)):'미기록'} ▾</span></button>`}
 function card(it){
   const a=A(),many=it.details.length>4;
-  return `<div class="card ${isTouched(it.id)?'touched':''}" data-card="${it.id}">
+  return `<div class="card open ${isTouched(it.id)?'touched':''}" data-card="${it.id}">
     <div class="ihead"><span class="ino">${esc(it.id)}</span><span class="ititle">${esc(it.title)}</span></div>
     ${it.details.length?`<ul class="det ${many?'collapsed':''}">${it.details.map(d=>`<li>${esc(d.replace(/^-\s*/,''))}</li>`).join('')}</ul>${many?`<button class="more">세부항목 ${it.details.length}개 모두 보기</button>`:''}`:''}
     <div class="grp">
       ${isThreat(it)?ctrs(it):`<div class="seg b"><span class="lbl">Behavior</span><div class="opts">${BEH.map(([c,l])=>`<button class="opt ${a.b[it.id]===c?'on':''}" data-k="b" data-v="${c}">${c}<small>${l}</small></button>`).join('')}</div></div>
       <div class="seg r"><span class="lbl">Result</span><div class="opts">${RES.map(([c,l])=>`<button class="opt ${a.r[it.id]===c?'on':''}" data-k="r" data-v="${c}">${c}<small>${l}</small></button>`).join('')}</div></div>`}
     </div>
-    <select data-fp class="fp" aria-label="Flight Phase"><option value="">Flight Phase 선택…</option>${FPHASE.map(f=>`<option ${(a.fp||{})[it.id]===f?'selected':''}>${f}</option>`).join('')}</select>
+    <div class="fpl">FLIGHT PHASE</div><div class="fps">${FPHASE.map(f=>`<button class="fpb ${(a.fp||{})[it.id]===f?'on':''}" data-fpv="${f}">${f}</button>`).join('')}</div>
     <textarea data-c placeholder="Comments / Observed details / Evidence / Finding No.">${esc(a.c[it.id]||'')}</textarea>
   </div>`;
 }
@@ -735,7 +804,7 @@ function bindCards(v){
       a.n=a.n||{};const o=a.n[id]=a.n[id]||{},c=box.dataset.ctr;o[c]=Math.max(0,Math.min(99,(o[c]||0)+ +btn.dataset.d));
       box.querySelector('.cv').textContent=o[c];box.classList.toggle('on',o[c]>0);mark();touch()}));
     cd.querySelector('[data-c]').oninput=e=>{a.c[id]=e.target.value;mark();touch()};
-    cd.querySelector('[data-fp]').onchange=e=>{a.fp=a.fp||{};a.fp[id]=e.target.value;touch()};
+    cd.querySelectorAll('[data-fpv]').forEach(b=>b.onclick=()=>{a.fp=a.fp||{};a.fp[id]=a.fp[id]===b.dataset.fpv?'':b.dataset.fpv;cd.querySelectorAll('[data-fpv]').forEach(o=>o.classList.toggle('on',a.fp[id]===o.dataset.fpv));touch()});
     const m=cd.querySelector('.more');if(m)m.onclick=()=>{const u=cd.querySelector('.det');u.classList.toggle('collapsed');m.textContent=u.classList.contains('collapsed')?'세부항목 모두 보기':'접기'};
   });
 }
@@ -932,23 +1001,29 @@ function renderAuditList(){
   const all=lf.who?every.filter(r=>namesOf(r.auditor).includes(lf.who)):every,n=k=>all.filter(r=>r.st===k).length;
   $('#hTitle').textContent='심사 목록';$('#curLabel').textContent='AUDIT NO.별 수행 기록';
   const types=[...new Map(all.filter(r=>r.type).map(r=>[r.type,r.typeName])).entries()];
-  v.innerHTML=`<div class="admtop"><h2>심사 목록</h2><button class="btn" id="liBack">작성 화면으로</button><button class="btn" id="liMenu">백업·설정</button><button class="btn primary" id="liWide">전체 Excel 내보내기</button><button class="btn blue" onclick="document.getElementById('planIn').click()">심사계획 엑셀 불러오기</button></div>
-  <div class="chips" style="margin-bottom:10px">${[['','전체',all.length],['none',STATUS.none,n('none')],['doing',STATUS.doing,n('doing')],['done',STATUS.done,n('done')]].map(([k,l,c])=>`<button class="chip ${lf.st===k?'on':''}" data-st="${k}">${l} ${c}</button>`).join('')}</div>
-  <div class="lifil"><select id="liWho" aria-label="심사원"><option value="">모든 심사원</option>${who.map(x=>`<option value="${esc(x)}" ${lf.who===x?'selected':''}>심사원: ${esc(x)}</option>`).join('')}</select><select id="liType"><option value="">모든 오딧 종류</option>${types.map(([k,nm])=>`<option value="${esc(k)}" ${lf.type===k?'selected':''}>${esc(nm)}</option>`).join('')}</select>
-  <input type="text" id="liQ" value="${esc(lf.q)}" placeholder="검색: 번호 · 노선 · 편명 · 이름" autocomplete="off"></div>
-  <div id="liBody"></div>`;
+  v.innerHTML=`<div class="hero"><div class="top"><div><div class="eyebrow">FLIGHT OPERATIONS QUALITY ASSURANCE</div><h2>심사 목록</h2></div>
+    <div class="acts"><button id="liBack">작성 화면</button><button id="liMenu">백업·설정</button><button onclick="document.getElementById('planIn').click()">심사계획 불러오기</button></div></div>
+    <div class="stats">${[['','전체',all.length],['none',STATUS.none,n('none')],['doing',STATUS.doing,n('doing')],['done','저장 완료',n('done')]].map(([k,l,c])=>`<button class="stat ${k} ${lf.st===k?'on':''}" data-st="${k}" aria-pressed="${lf.st===k}"><b>${c}</b><span>${l}</span></button>`).join('')}</div></div>
+  <div class="lifil"><select id="liWho" aria-label="심사원"><option value="">모든 심사원</option>${who.map(x=>`<option value="${esc(x)}" ${lf.who===x?'selected':''}>심사원: ${esc(x)}</option>`).join('')}</select><select id="liType" aria-label="오딧 종류"><option value="">모든 오딧 종류</option>${types.map(([k,nm])=>`<option value="${esc(k)}" ${lf.type===k?'selected':''}>${esc(nm)}</option>`).join('')}</select>
+  <input type="text" id="liQ" value="${esc(lf.q)}" placeholder="번호 · 노선 · 편명 · 이름 검색" autocomplete="off"></div>
+  <div id="liBody"></div>
+  <div class="lfoot"><button id="liNew">＋ 직접 새 심사</button><button class="primary" id="liWide">전체 Excel 내보내기</button></div>`;
+  const dayName=d=>{const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return d||'날짜 없음';return +m[2]+'월 '+ +m[3]+'일 ('+'일월화수목금토'[new Date(d+'T00:00:00Z').getUTCDay()]+') · '+m[1]};
   const body=()=>{const q=lf.q.trim().toLowerCase();
     const rows=all.filter(r=>(!lf.st||r.st===lf.st)&&(!lf.type||r.type===lf.type)&&(!q||[r.no,r.route,r.flt,r.auditor,r.auditees,r.date].join(' ').toLowerCase().includes(q)));
-    $('#liBody').innerHTML=rows.length?rows.map(r=>{const tot=r.a?totalOf(r.a):0;
-      return `<button class="litem st-${r.st}" ${r.id?`data-id="${r.id}"`:`data-no="${esc(r.no)}"`}>
-      <span class="li1"><b>${esc(r.no||'(번호 없음)')}</b><span class="badge">${STATUS[r.st]}${r.st!=='none'&&tot?' · '+recCount(r.a)+'/'+tot:''}</span></span>
-      <span class="li2">${esc([r.date,r.flt,r.route].filter(Boolean).join(' · '))}${r.typeName?' · '+esc(r.typeName):''}</span>
-      <span class="li2">${esc([r.auditor&&'오디터 '+r.auditor,r.auditees&&'Auditee '+r.auditees].filter(Boolean).join(' · '))}</span>
+    let day=null;
+    $('#liBody').innerHTML=rows.length?rows.map(r=>{const tot=r.a?totalOf(r.a):0,head=r.date!==day?`<h3 class="day">${esc(dayName(day=r.date))}</h3>`:'';
+      const x=CFG.audits.find(y=>y.no===r.no),ac=(x&&x.ac)||'',tn=r.typeName.replace(/\s*\+.*$/,'');
+      return head+`<button class="litem st-${r.st}" ${r.id?`data-id="${r.id}"`:`data-no="${esc(r.no)}"`}>
+      <span class="c"><span class="rt">${esc(r.route?r.route.replace('-',' → '):(x&&x.area)||tn||'—')}</span><span class="li2">${esc([r.flt||(r.route?'편명 입력':''),ac].filter(Boolean).join(' · '))}</span></span>
+      <span class="c mid"><span class="no">${esc(r.no||'(번호 없음)')}</span><span class="li2">${esc([tn,[r.auditor,r.auditees].filter(Boolean).join(' / ')].filter(Boolean).join(' · '))}</span></span>
+      <span class="badge">${r.st==='done'?'저장 완료':STATUS[r.st]}${r.st==='doing'&&tot?' '+recCount(r.a)+'/'+tot:''}</span>
       ${r.diff?'<span class="li2 warnt">작성한 날짜·노선이 현재 심사계획과 다릅니다. 번호를 확인하세요.</span>':''}</button>`}).join('')
       :`<div class="card empty">${all.length?'조건에 맞는 심사가 없습니다.':'등록된 심사가 없습니다. 심사계획 엑셀을 불러오세요.'}</div>`;
     $('#liBody').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>openRecord(b.dataset.id));
     $('#liBody').querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>openAuditNo(b.dataset.no))};
   body();
+  $('#liNew').onclick=()=>{if(hasRecord(A())||(A().g.AUDITNO||'').trim())newRecord();lsSet();closeList()};
   $('#liWide').onclick=()=>exportWide(every);
   $('#liBack').onclick=closeList;
   $('#liMenu').onclick=()=>{renderList();$('#dlgList').showModal()};
