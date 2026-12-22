@@ -84,3 +84,5 @@ URL과 키를 아는 사람은 계획을 읽고 결과를 쓸 수 있으니 심�
 ## Word 보고서 양식
 
 TEM·LCP·LIP·SIM Instructor·Ground School·Simulator Service 의 **Word 저장**은 `AUDIT Report & Checklist` 원본 양식에 입력값을 채웁니다(보고서 칸은 앱의 **결과보고서** 탭). 양식이 개정되면 `python3 excel/tools/build_templates.py TEM=… LCP=… LIP=… SIP=… GS=… SVC=…` 로 다시 넣습니다. SIM Checker 는 양식이 없어 기존 형식입니다. iPadOS 16.4 이상이 필요합니다.
+
+**디자인:** 화면 색과 로고는 TRINITY AIRWAYS 브랜드 가이드(Color System, Logo Usage)를 따릅니다. Word 저장 양식의 색은 원본 양식 그대로입니다.

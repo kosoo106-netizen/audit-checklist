@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="오딧 체크리스트">
-<meta name="theme-color" content="#1f252b">
+<meta name="theme-color" content="#666058">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>운항품질 오딧 체크리스트 (오프라인)</title>
@@ -207,6 +207,37 @@ body.listing header{display:none}
 .lfoot button{min-height:52px;border-radius:12px;border:1px solid #C9C5BB;background:#fff;font-weight:700;font-size:16px;flex:1;max-width:320px}
 .lfoot button.primary{background:var(--accent);border-color:var(--accent);color:#fff;flex:1.4;max-width:420px}
 @media (max-width:620px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.litem{grid-template-columns:1fr auto}.litem .c.mid{grid-column:1/-1;order:3}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ---------- TRINITY AIRWAYS 브랜드 가이드 (guide.trinityairways.com) ----------
+   Rose Gold #D79D8F · TRINITY Gray #666058 · Yellow Gold #C4B796/#F5EBD4 · White Gold #CBCBCB/#EEEEEE · White Gray #F7F7F7
+   글자에 쓰는 진한 로즈(#9A5445)·진회색(#2F2C28)은 가독성(대비)을 위해 파생한 색 */
+:root{--navy:#666058;--b1:#666058;--b1s:#F5EFEB;--accent:#9A5445;--accent-soft:#F8ECE9;--rose:#D79D8F;--ink:#2F2C28;--sub:#666058;--bg:#F7F7F7;--line:#E4E4E4}
+header,.hero{background:#666058}
+header{border-bottom:3px solid #D79D8F}
+.htitle small,.gsline,.stat span,.hero .top .eyebrow{color:#EEEEEE}
+.hbtn{border-color:#CBCBCB}
+.hbtn.primary,.lfoot button.primary,.bottom button.primary.save,.btn.primary{background:#D79D8F;border-color:#D79D8F;color:#2F2C28}
+.bottom button.primary{background:#666058;border-color:#666058}
+nav button.on{border-bottom-color:#D79D8F}
+.hero{border-bottom:4px solid #D79D8F}
+.hero .acts button{border-color:#CBCBCB}
+.hero .top .eyebrow{letter-spacing:.14em}
+.stat{background:#57514A}
+.stat.doing b{color:#F0DDAD}.stat.done b{color:#E6CBB8}
+.stat.on,.stat.on b,.stat.on span{color:#2F2C28}.stat.on{background:#fff}
+.stat.on.doing b,.stat.on.done b{color:#2F2C28}
+.st-doing .badge{background:#F5EBD4;color:#5E4E1E}
+.card.open{border-color:#666058}
+.card.touched,.irow.touched{border-color:#D79D8F}
+.chip.on,.fpb.on,.opt.on,.ctr button[data-d="1"]{background:#666058;border-color:#666058;color:#fff}
+.seg.r .opt.on{background:#9A5445;border-color:#9A5445}
+.opt.on small{color:#F7F7F7}
+.ctr.on,.seg.r .ctr.on{border-color:#D79D8F;background:#FBF3F1}
+.ctr button,.fpb{border-color:#CBCBCB}
+.lfoot button,.bottom button{border-color:#CBCBCB}
+.brand{display:block;width:auto}
+.hero .brand{height:22px;margin-bottom:12px}
+header .brand{height:18px;margin:0 6px 0 auto;display:none}
+@media (min-width:760px){header .brand{display:block}}
 </style>
 </head>
 <body>
@@ -214,6 +245,7 @@ body.listing header{display:none}
   <div class="hrow">
     <button class="hbtn" id="btnList">← 목록</button>
     <div class="htitle"><span id="hTitle">오딧 체크리스트</span><small id="curLabel">—</small></div>
+    <img class="brand" alt="Trinity Airways" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDU1IiBoZWlnaHQ9IjczIiB2aWV3Qm94PSIwIDAgNDU1IDczIiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgoKPHBhdGggZD0iTTQ0Mi44MDUgNTAuMjQ3N0M0MzkuMTg5IDUwLjI0NzcgNDM1LjM1NSA0OS4wMDg2IDQzMi4xOTIgNDcuNzM2QzQzMi41MSA0Ni44OTg4IDQzMy4yNDYgNDQuOTIzIDQzMy41ODEgNDQuMDM1NkM0MzYuNjYxIDQ1Ljc0MzUgNDM5LjkyNSA0Ny4yMDAyIDQ0Mi45NTUgNDcuMjMzN0M0NDQuMTQ0IDQ3LjIzMzcgNDQ1LjIzMiA0Ni45OTkzIDQ0Ni4yMDMgNDYuNTEzN0M0NDguMTQ1IDQ1LjY5MzIgNDQ5LjExNiA0Mi4zNDQ0IDQ0Ny41OTIgNDAuNTY5NUM0NDUuOTUyIDM4LjY0NCA0NDIuMDE4IDM4LjA3NDYgNDM3LjkgMzYuMTE1NkM0MzMuNzgyIDM0LjEzOTggNDMyLjQyNiAzMC4xODgyIDQzNC4wODMgMjYuODcyOEM0MzcuMjggMjAuNDc2NSA0NDYuMjIgMjAuOTI4NiA0NTIuMzMgMjMuODc1NkM0NTIuMzMgMjMuODc1NiA0NTEuMjI1IDI2Ljk1NjUgNDUxLjA3NCAyNy4zNzUxQzQ0Ny44NDMgMjUuMzQ5MSA0NDUuMjgyIDI0LjUxMTggNDQyLjE1MiAyNC42MjlDNDM4Ljc4NyAyNC43NDYyIDQzNy4wOCAyNy4xNDA3IDQzOC4wNjcgMjkuNjUyM0M0MzkuMDU1IDMyLjEzMDQgNDQ0LjA5NCAzMi44NTA1IDQ0OC4zNDYgMzQuOTFDNDUzLjQwMSAzNy4zNTQ2IDQ1NC4wMzcgNDIuNzI5NSA0NTEuMTc1IDQ2LjcxNDZDNDQ5LjY2OCA0OC43OTA5IDQ0Ni4yMDMgNTAuMjMwOSA0NDIuODA1IDUwLjIzMDlWNTAuMjQ3N1pNMTE5LjA3MSA1MC4yMzA5SDEyNC4wMjZWMzguOTQ1M0gxMjguMTYxQzEyOC4xNjEgMzguOTQ1MyAxMzQuMzM4IDQ5LjE3NiAxMzUuMDQxIDUwLjIzMDlIMTQwLjUxNUMxMzguODkxIDQ4Ljg5MTQgMTMyLjY0NyAzOC45NjIxIDEzMi4zMjkgMzguNjI3MkMxMzguMTIxIDM3LjM3MTQgMTQwLjI5NyAyOC42MzA5IDEzNS45MTIgMjQuNzc5OEMxMzMuMzY3IDIyLjY4NjggMTI5LjUxNyAyMi42MzY1IDEyNi4xMzUgMjIuNzIwMkgxMTkuMDU0VjUwLjI0NzdMMTE5LjA3MSA1MC4yMzA5Wk0xMjQuMDI2IDI0LjkxMzdIMTI3LjI0QzEyOS43MTggMjQuNzI5NSAxMzIuNTk3IDI1LjkzNTEgMTMzLjYwMSAyOC40OTdDMTM1LjAyNCAzMS41NDQ0IDEzMy42MTggMzUuMzc4OCAxMzAuMzg3IDM2LjQ4MzlDMTI5LjA0OCAzNy4xNTM3IDEyNC44NDYgMzYuODE4OSAxMjQuMDI2IDM2Ljg2OTFWMjQuOTEzN1pNMzE2LjQ1MiA1MC4yMzA5SDMyMS40MDdWMzguOTQ1M0gzMjUuNTQxQzMyNS41NDEgMzguOTQ1MyAzMzEuNzE4IDQ5LjE3NiAzMzIuNDIyIDUwLjIzMDlIMzM3Ljg5NkMzMzYuMjcyIDQ4Ljg5MTQgMzMwLjAyOCAzOC45NjIxIDMyOS43MSAzOC42MjcyQzMzNS41MDIgMzcuMzcxNCAzMzcuNjc4IDI4LjYzMDkgMzMzLjI5MiAyNC43Nzk4QzMzMC43NDggMjIuNjg2OCAzMjYuODk3IDIyLjYzNjUgMzIzLjUxNiAyMi43MjAySDMxNi40MzVWNTAuMjQ3N0wzMTYuNDUyIDUwLjIzMDlaTTMyMS4zOSAyNC45MTM3SDMyNC42MDRDMzI3LjA4MiAyNC43Mjk1IDMyOS45NjEgMjUuOTM1MSAzMzAuOTY1IDI4LjQ5N0MzMzIuMzg4IDMxLjU0NDQgMzMwLjk4MiAzNS4zNzg4IDMyNy43NTEgMzYuNDgzOUMzMjYuNDEyIDM3LjE1MzcgMzIyLjIxIDM2LjgxODkgMzIxLjM5IDM2Ljg2OTFWMjQuOTEzN1pNMzA3Ljk5OCAyMi42ODY4SDMwMy4wMVY1MC4yMzA5SDMwNy45OThWMjIuNjg2OFpNNDIwLjMyMyA1MC4yNDc3VjM2Ljg2OTFMNDI5LjcxNCAyMi42ODY4SDQyNi43MDFMNDE5LjU3IDM0LjI5MDVMNDEyLjEyIDIyLjY4NjhINDA1Ljg3Nkw0MTUuMjUxIDM2Ljg2OTFWNTAuMjQ3N0g0MjAuMzIzWk00MDYuMTk0IDUwLjI0NzdMMzk2LjA4NCAyMi4xMTc0TDM5MC45OTUgMjIuOTM3OUwzODAuMDggNTAuMjQ3N0gzODIuODc2TDM4Ni4zMjQgNDAuODIwN0gzOTcuNTczTDQwMC44MzggNTAuMjQ3N0g0MDYuMTk0Wk0zOTIuMDY2IDI0Ljk5NzRMMzk2Ljg3IDM4Ljc3NzlIMzg3LjAyN0wzOTIuMDY2IDI0Ljk5NzRaTTI5MS4yNTggNTAuMjQ3N0gyOTcuMjE3TDI4NS4wMzEgMTYuMjQwMkwyNzkuNDU2IDE3LjI0NDlMMjY2LjMxNiA1MC4yNDc3SDI2OS44MzFMMjczLjk4MiAzOC44NDQ5SDI4Ny4zNThMMjkxLjI3NSA1MC4yNDc3SDI5MS4yNThaTTI4MC44MjkgMjAuMDI0NEwyODYuNDg3IDM2LjI0OTVIMjc0Ljg4NkwyODAuODI5IDIwLjAyNDRaTTE1Mi4zMTcgMjIuNjg2OEgxNDcuMzYyVjUwLjIzMDlIMTUyLjMxN1YyMi42ODY4Wk0xOTguNDY5IDIyLjY4NjhIMTkzLjUxNFY1MC4yMzA5SDE5OC40NjlWMjIuNjg2OFpNMjE3LjkwNCA1MC4yNDc3VjI0LjkxMzdMMjI2LjcyNiAyNC42OTZWMjIuNjg2OEgyMDQuMTFWMjQuNjk2TDIxMi45MzIgMjQuOTEzN1Y1MC4yNDc3SDIxNy45MDRaTTEwNS4wMjYgNTAuMjQ3N1YxOS4xMzdMMTE2LjEwOCAxOC45Njk1VjE2LjI0MDJIODguNDIwNFYxOC45Njk1TDk5LjUxOSAxOS4xMjAyVjUwLjI0NzdIMTA1LjAyNlpNMjQ0Ljk4OSA1MC4yNDc3VjM2LjUzNDJMMjU0LjI5NiAyMi42ODY4SDI1MS4zMzNMMjQ0LjIzNiAzNC4yMjM1TDIzNi44MzcgMjIuNjg2OEgyMzAuNjQzTDIzOS45MzMgMzYuNTM0MlY1MC4yNDc3SDI0NC45ODlaTTE4Mi41NDkgMjIuNjg2OFY0Mi4yNjA3SDE4Mi4xMTRMMTYyLjIyNyAyMi42ODY4SDE2MC4yODVWNTAuMjMwOUgxNjIuODQ2VjMwLjYwNjdIMTYzLjI5OEwxODMuMTM1IDUwLjIzMDlIMTg1LjE0NFYyMi42ODY4SDE4Mi41NDlaTTM3Ni43ODIgMjIuNzIwMkwzNjkuNTM0IDQ3LjUwMTZDMzY5LjUzNCA0Ny41MDE2IDM2My4yNzMgMjguNTgwNyAzNjIuNDg2IDI2LjI1MzJIMzU5LjcyNEMzNTguOTU0IDI4LjU4MDcgMzUyLjY3NyA0Ny41ODU0IDM1Mi42NzcgNDcuNTg1NEMzNTIuNjc3IDQ3LjU4NTQgMzQ2LjY2NyAyNS4zNjU4IDM0NS45MzEgMjIuNzAzNUgzNDAuNjQxTDM0OC43NiA1MC4yMzA5SDM1My44NDlDMzU1LjcyNCA0NC41NTQ2IDM1OS43MDggMzEuODk2MSAzNTkuNzA4IDMxLjg5NjFDMzU5LjcwOCAzMS44OTYxIDM2NC4wNiA0NC41Mzc5IDM2Ni4wMDIgNTAuMjMwOUgzNzEuMTA4TDM3OS40NDQgMjIuNzAzNUgzNzYuNzgyVjIyLjcyMDJaIiBmaWxsPSIjRkZGRkZGIi8+CjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMF8xNTk5XzE5NzUpIj4KPHBhdGggZD0iTTM3LjQ5MTEgNzIuNDI1MUw3MS4zNTk4IDEzLjY4OUw1NC45NDI5IDE1LjU4OUM0OC4wNDk5IDE2LjM4NzkgNDIuNjM3NSAyMS44NzkzIDQxLjkzMzEgMjguNzg4NkwzNy40ODM5IDcyLjQyNTFIMzcuNDkxMVoiIGZpbGw9InVybCgjcGFpbnQwX2xpbmVhcl8xNTk5XzE5NzUpIi8+CjxwYXRoIGQ9Ik0zMy44Njg3IDcyLjQyNTFMMCAxMy42ODlMMTYuNDE2OCAxNS41ODlDMjMuMzA5OSAxNi4zODc5IDI4LjcyMjMgMjEuODc5MyAyOS40MjY3IDI4Ljc4ODZMMzMuODc1OSA3Mi40MjUxSDMzLjg2ODdaIiBmaWxsPSJ1cmwoI3BhaW50MV9saW5lYXJfMTU5OV8xOTc1KSIvPgo8cGF0aCBkPSJNMzEuNDc0OSAxMi44MTAxTDQuNzQzNjUgMC41MDI5M0g2Ni42MDg2TDM5Ljg4NDYgMTIuODEwMUMzNy4yMTc5IDE0LjA0MDggMzQuMTQxNiAxNC4wNDA4IDMxLjQ3NDkgMTIuODEwMVoiIGZpbGw9InVybCgjcGFpbnQyX2xpbmVhcl8xNTk5XzE5NzUpIi8+CjwvZz4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0icGFpbnQwX2xpbmVhcl8xNTk5XzE5NzUiIHgxPSI0LjUwNjQ4IiB5MT0iODAuODgxOCIgeDI9IjU0LjQyMTMiIHkyPSIzNC41MjUyIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CjxzdG9wIG9mZnNldD0iMC4wMSIgc3RvcC1jb2xvcj0iI0YzRTZDRSIvPgo8c3RvcCBvZmZzZXQ9IjAuNSIgc3RvcC1jb2xvcj0iI0VDRDVBOSIvPgo8c3RvcCBvZmZzZXQ9IjAuOTkiIHN0b3AtY29sb3I9IiNCQUFCOEUiLz4KPC9saW5lYXJHcmFkaWVudD4KPGxpbmVhckdyYWRpZW50IGlkPSJwYWludDFfbGluZWFyXzE1OTlfMTk3NSIgeDE9IjQwLjM4MDgiIHkxPSI3Ny41NzExIiB4Mj0iMjEuODI0NyIgeTI9IjM2LjI5MTkiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KPHN0b3Agc3RvcC1jb2xvcj0iI0UzQzNCMiIvPgo8c3RvcCBvZmZzZXQ9IjAuNTIiIHN0b3AtY29sb3I9IiNEREE3OUUiLz4KPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjQ0Q5NDhDIi8+CjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0icGFpbnQyX2xpbmVhcl8xNTk5XzE5NzUiIHgxPSItMC4zOTU1ODkiIHkxPSItMTMuMDc4MSIgeDI9IjgyLjEzNTEiIHkyPSIxOS43OTYxIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CjxzdG9wIHN0b3AtY29sb3I9IiNCQkJEQkYiLz4KPHN0b3Agb2Zmc2V0PSIwLjMzIiBzdG9wLWNvbG9yPSIjQzRDNkM4Ii8+CjxzdG9wIG9mZnNldD0iMC44NiIgc3RvcC1jb2xvcj0iI0REREZFMCIvPgo8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNFNkU3RTgiLz4KPC9saW5lYXJHcmFkaWVudD4KPGNsaXBQYXRoIGlkPSJjbGlwMF8xNTk5XzE5NzUiPgo8cmVjdCB3aWR0aD0iNzEuMzYiIGhlaWdodD0iNzEuOTIxNCIgZmlsbD0id2hpdGUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMC41MDA0ODgpIi8+CjwvY2xpcFBhdGg+CjwvZGVmcz4KPC9zdmc+Cg==">
     <span class="saved" id="saved"></span>
     <button class="hbtn" id="btnXlsx">Excel 저장</button>
     <button class="hbtn primary" id="btnWord">Word 저장</button>
@@ -1043,13 +1075,14 @@ function listRows(){
   DB.order.filter(id=>!seen.has(id)).forEach(id=>{const a=DB.audits[id];if(hasRecord(a)||(a.g.AUDITNO||'').trim())add(null,id)});
   return rows.sort((p,q)=>(p.date||'9').localeCompare(q.date||'9')||String(p.no).localeCompare(String(q.no)));
 }
+const BRAND=(document.querySelector('header .brand')||{}).outerHTML||'';
 function renderAuditList(){
   const v=$('#view'),every=listRows(),who=[...new Set(every.flatMap(r=>namesOf(r.auditor)))].sort((a,b)=>a.localeCompare(b,'ko'));
   if(lf.who&&!who.includes(lf.who))lf.who='';
   const all=lf.who?every.filter(r=>namesOf(r.auditor).includes(lf.who)):every,n=k=>all.filter(r=>r.st===k).length;
   $('#hTitle').textContent='심사 목록';$('#curLabel').textContent='AUDIT NO.별 수행 기록';
   const types=[...new Map(all.filter(r=>r.type).map(r=>[r.type,r.typeName])).entries()];
-  v.innerHTML=`<div class="hero"><div class="top"><div><div class="eyebrow">FLIGHT OPERATIONS QUALITY ASSURANCE</div><h2>심사 목록</h2></div>
+  v.innerHTML=`<div class="hero"><div class="top"><div>${BRAND}<div class="eyebrow">FLIGHT OPERATIONS QUALITY ASSURANCE</div><h2>심사 목록</h2></div>
     <div class="acts"><button id="liBack">작성 화면</button><button id="liMenu">백업·설정</button><button onclick="document.getElementById('planIn').click()">엑셀 불러오기</button><button onclick="gsCfg()?gsPlan():openGs()">시트에서 계획 받기</button></div></div>
     ${gsCfg()?`<div class="gsline" id="gsState">${esc(gsState||'시트 연결됨')}</div>`:''}
     <div class="stats">${[['','전체',all.length],['none',STATUS.none,n('none')],['doing',STATUS.doing,n('doing')],['done','저장 완료',n('done')]].map(([k,l,c])=>`<button class="stat ${k} ${lf.st===k?'on':''}" data-st="${k}" aria-pressed="${lf.st===k}"><b>${c}</b><span>${l}</span></button>`).join('')}</div></div>
