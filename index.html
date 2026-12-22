@@ -148,6 +148,12 @@ table.at td.bad input,table.at td.bad select{border-color:var(--accent);backgrou
 /*__SU_CSS__*/.refl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:12px;color:var(--sub)}.refl span{background:#f1f0eb;border-radius:8px;padding:3px 8px}.refl b{color:var(--ink);margin-right:4px}
 .opt.su-S.on{background:var(--ok);border-color:var(--ok)}.opt.su-U.on{background:var(--accent);border-color:var(--accent)}.opt.su-NA.on{background:#5f6b73;border-color:#5f6b73}.opt.su-S.on small,.opt.su-U.on small,.opt.su-NA.on small{color:#f3f3f3}
 /*__SU_CSS_END__*/
+.lifil{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.lifil select{flex:1 1 220px;width:auto}.lifil input{flex:2 1 220px;width:auto}
+.litem{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.litem.st-doing{border-left-color:var(--warn)}.litem.st-done{border-left-color:var(--ok)}
+.li1{display:flex;justify-content:space-between;gap:8px;align-items:center}.li2{font-size:13px;color:var(--sub)}.warnt{color:var(--accent);font-weight:600}
+.badge{font-size:12px;font-weight:700;border-radius:8px;padding:3px 8px;background:#f1f0eb}.st-doing .badge{background:#fff4e0;color:#6b4300}.st-done .badge{background:var(--ok-soft);color:var(--ok)}
+body.listing nav,body.listing .bottom,body.listing #btnList,body.listing #btnWord{display:none}
 </style>
 </head>
 <body>
@@ -155,7 +161,7 @@ table.at td.bad input,table.at td.bad select{border-color:var(--accent);backgrou
   <div class="hrow">
     <div class="htitle"><span id="hTitle">오딧 체크리스트</span><small id="curLabel">—</small></div>
     <span class="saved" id="saved"></span>
-    <button class="hbtn" id="btnList">심사 목록</button>
+    <button class="hbtn" id="btnList">심사 리스트</button>
     <button class="hbtn primary" id="btnWord">Word 저장</button>
   </div>
 </header>
@@ -170,7 +176,7 @@ table.at td.bad input,table.at td.bad select{border-color:var(--accent);backgrou
 </div>
 
 <dialog id="dlgList"><div class="dlg">
-  <h3>심사 목록</h3>
+  <h3>백업·설정</h3>
   <div class="hint" style="margin:0"><b>편명(Leg) 1개 = AUDIT NO. 1개 = 결과보고서 1부</b>입니다. 다음 Leg는 <b>＋ 다음 Leg 새 심사</b>로 따로 만드세요. 모든 내용은 이 기기에만 저장됩니다.</div>
   <div class="alist" id="alist"></div>
   <div class="dlgbtns">
@@ -443,7 +449,7 @@ function renderGen(v,a){
   const inList=a.fromList&&CFG.audits.some(x=>x.no===a.g.AUDITNO);
   const selVal=inList?a.g.AUDITNO:(a.g.AUDITNO||a.manualNo?'__c':'');
   const t=typeById(a.typeId),tpl=tplOf(a);
-  const opt=x=>{const u=usedElsewhere(x.no);return `<option value="${esc(x.no)}" ${selVal===x.no?'selected':''} ${u?'disabled':''}>${esc(auditLabel(x))}${u?' — 이 기기에서 이미 작성 중':''}</option>`};
+  const opt=x=>{const u=usedElsewhere(x.no);return `<option value="${esc(x.no)}" ${selVal===x.no?'selected':''} ${''}>${esc(auditLabel(x))}${u?' — 기록 있음(열기)':''}</option>`};
   v.innerHTML=`<h2>1. General / 심사 기본정보</h2><p class="hint">오디터 → AUDIT NO. 순서로 선택하면 오딧 종류와 비행 정보가 자동으로 채워지고, 그 오딧의 체크리스트가 표시됩니다.</p>
   <div class="note" style="margin-bottom:12px"><b>편명(Leg) 1개 = AUDIT NO. 1개 = 결과보고서 1부</b> — 왕복·연결편이라도 Leg마다 심사를 따로 만듭니다(심사 목록 → ＋ 다음 Leg 새 심사).</div>
   <div class="card">
@@ -475,10 +481,10 @@ function renderGen(v,a){
   v.querySelectorAll('[data-aud]').forEach(b=>b.onclick=()=>{const n=b.dataset.aud;a.aud=a.aud.includes(n)?a.aud.filter(x=>x!==n):a.aud.concat(n);syncAuditor(a);touch();renderGen(v,a)});
   const ax=v.querySelector('#audx');if(ax)ax.oninput=()=>{a.audx=ax.value;syncAuditor(a);touch()};
   const sn=v.querySelector('#selNo');if(sn)sn.onchange=()=>{
-    if(sn.value==='__c'){a.fromList=false;a.manualNo=true;a.g.AUDITNO='';a.auto={}}
-    else if(!sn.value){a.fromList=false;a.manualNo=false;a.g.AUDITNO='';a.auto={}}
-    else pickAudit(a,CFG.audits.find(x=>x.no===sn.value));
-    touch();updateLabel();renderTabs();renderGen(v,a);if(sn.value==='__c'){const ni=v.querySelector('#noIn');if(ni)ni.focus()}};
+    const val=sn.value;
+    if(val==='__c'||!val){if(hasRecord(a)&&(a.g.AUDITNO||'').trim())a=newRecord();a.fromList=false;a.manualNo=val==='__c';a.g.AUDITNO='';a.auto={}}
+    else{const r=recordFor(val);a=r.a;if(r.existed)toast(val+' 작성 기록을 열었습니다');else pickAudit(a,CFG.audits.find(x=>x.no===val))}
+    lsSet();updateLabel();renderTabs();renderGen(v,a);if(val==='__c'){const ni=v.querySelector('#noIn');if(ni)ni.focus()}};
   const ni=v.querySelector('#noIn');if(ni)ni.oninput=()=>{a.g.AUDITNO=ni.value;a.manualNo=true;updateLabel();touch()};
   const st=v.querySelector('#selType');st.onchange=()=>{a.typeId=st.value;const tt=typeById(st.value);a.tpl=tt?tt.tpl||'':'';touch();updateLabel();renderTabs();renderGen(v,a)};
   v.querySelectorAll('[data-g]').forEach(el=>{el.oninput=()=>{a.g[el.dataset.g]=el.value;if(a.auto)delete a.auto[el.dataset.g];updateLabel();touch()};
@@ -503,7 +509,7 @@ function openAdmin(){$('#dlgList').close();if(CFG.pin&&!admUnlocked){$('#pinIn')
 $('#pinGo').onclick=()=>{if(hashPin($('#pinIn').value.trim())===CFG.pin){admUnlocked=true;$('#dlgPin').close();enterAdmin()}else toast('비밀번호가 맞지 않습니다')};
 $('#pinIn').onkeydown=e=>{if(e.key==='Enter')$('#pinGo').click()};
 $('#pinClose').onclick=()=>$('#dlgPin').close();
-function enterAdmin(){admin=true;document.body.classList.add('admin');renderAdmin();window.scrollTo(0,0)}
+function enterAdmin(){admin=true;listMode=false;document.body.classList.remove('listing');document.body.classList.add('admin');renderAdmin();window.scrollTo(0,0)}
 function exitAdmin(){admin=false;document.body.classList.remove('admin');updateLabel();go(0)}
 const AUD_COLS=[['no','AUDIT NO.','text'],['type','오딧 종류','type'],['date','DATE (시작)','date'],['date2','종료일','date'],['flt','FLT NO.','text'],['route','ROUTE','text'],['auditor','AUDITOR','aud'],['division','AUDIT DIVISION','text'],['area','AUDIT AREA','text'],['auditees','AUDITEE(S)','text'],['ac','기종','text'],['note','참고','text']];
 let ISS=[];
@@ -664,8 +670,10 @@ function updateCounts(){
 }
 function go(i){const T=tabsNow();tab=Math.max(0,Math.min(T.length-1,i));renderTabs();render();window.scrollTo(0,0);
   const b=document.querySelector('#tabs button.on');if(b)b.scrollIntoView({inline:'center',block:'nearest'})}
+
 function render(){
   if(admin){renderAdmin();return}
+  if(listMode){renderAuditList();return}
   const T=tabsNow(),t=T[tab],a=A(),v=$('#view'),last=tab===T.length-1;
   $('#btnPrev').disabled=tab===0;$('#btnNext').textContent=last&&tplOf(a)?'Word 저장':'다음 ▶';$('#btnNext').disabled=last&&!tplOf(a);
   if(t.key==='gen'){renderGen(v,a)}
@@ -802,6 +810,7 @@ function exportWord(){
     const su=suOf(a),entries=FILES.map(([n,d])=>[n,su&&n==='word/footer1.xml'?suFooter(su):b64(d)]);
     entries.splice(1,0,['word/document.xml',enc.encode(su?buildSUDoc(a,su):buildDoc(a))]);
     save(zip(entries),fname(a,'docx'));
+    a.exported=new Date().toISOString();lsSet();
     toast('Word 파일을 만들었습니다: '+fname(a,'docx'));
   }catch(e){toast('Word 파일 생성 중 오류: '+e.message)}
 }
@@ -878,6 +887,63 @@ $('#planIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
     toast('심사계획 '+list.length+'건을 불러왔습니다')}
   catch(err){toast('불러오기 실패: '+err.message)}};
 
+/* ---------- 심사 리스트 화면: AUDIT NO.마다 기록 1건 ---------- */
+let listMode=false,lf={st:'',type:'',q:''};
+function hasRecord(a){return recCount(a)>0||Object.values(a.spi||{}).some(Boolean)||Object.values(a.x||{}).concat(Object.values(a.sc||{})).some(v=>String(v||'').trim())}
+function recByNo(no){const ids=DB.order.filter(id=>(DB.audits[id].g||{}).AUDITNO===no);return ids.find(id=>hasRecord(DB.audits[id]))||ids[0]}
+function newRecord(){const prev=A(),n=blank();n.aud=(prev.aud||[]).slice();n.audx=prev.audx||'';syncAuditor(n);DB.audits[n.id]=n;DB.order.unshift(n.id);DB.cur=n.id;return n}
+/* 다른 번호의 기록을 덮어쓰지 않도록: 지금 화면에 다른 번호의 기록이 있으면 새 기록을 만든다 */
+function recordFor(no){const id=no&&recByNo(no);if(id){DB.cur=id;return {a:A(),existed:true}}
+  const a=A(),cur=(a.g.AUDITNO||'').trim();return {a:hasRecord(a)&&cur&&cur!==no?newRecord():a,existed:false}}
+function openAuditNo(no){const x=CFG.audits.find(y=>y.no===no),r=recordFor(no);
+  if(!r.existed){if(x)pickAudit(r.a,x);else r.a.g.AUDITNO=no}
+  lsSet();closeList()}
+function openRecord(id){DB.cur=id;lsSet();closeList()}
+function closeList(){listMode=false;document.body.classList.remove('listing');updateLabel();go(0)}
+function openList(){if(admin){admin=false;document.body.classList.remove('admin')}
+  listMode=true;document.body.classList.add('listing');lsSet();render();window.scrollTo(0,0)}
+function totalOf(a){const s=suOf(a);return s?suItems(s).length:tplOf(a)==='TEM'?META.items.length:0}
+function statusOf(a){if(!a||(!hasRecord(a)&&!a.exported))return 'none';return a.exported&&(!a.updated||a.updated<=a.exported)?'done':'doing'}
+const STATUS={none:'미작성',doing:'작성 중',done:'Word 저장 완료'};
+function listRows(){
+  const rows=[],seen=new Set();
+  const add=(x,id)=>{const a=id?DB.audits[id]:null,g=a?a.g:{},no=(x&&x.no)||g.AUDITNO||'',t=typeById((a&&a.typeId)||(x&&x.type));
+    const date=g.DATE||normDate(x&&x.date)||'',route=g.ROUTE||(x&&x.route)||'';
+    const diff=!!(a&&x&&hasRecord(a)&&((x.date&&g.DATE&&normDate(x.date)!==g.DATE)||(x.route&&g.ROUTE&&x.route!==g.ROUTE)));
+    rows.push({no,id,a,date,route,diff,type:t?t.id:'',typeName:t?t.name:'',flt:g.FLTNO||(x&&x.flt)||'',auditor:g.AUDITOR||(x&&x.auditor)||'',auditees:g.AUDITEES||(x&&x.auditees)||'',st:statusOf(a)})};
+  CFG.audits.filter(x=>x.no).forEach(x=>{const ids=DB.order.filter(id=>(DB.audits[id].g||{}).AUDITNO===x.no);
+    if(ids.length)ids.forEach(id=>{seen.add(id);add(x,id)});else add(x,null)});
+  DB.order.filter(id=>!seen.has(id)).forEach(id=>{const a=DB.audits[id];if(hasRecord(a)||(a.g.AUDITNO||'').trim())add(null,id)});
+  return rows.sort((p,q)=>(p.date||'9').localeCompare(q.date||'9')||String(p.no).localeCompare(String(q.no)));
+}
+function renderAuditList(){
+  const v=$('#view'),all=listRows(),n=k=>all.filter(r=>r.st===k).length;
+  $('#hTitle').textContent='심사 리스트';$('#curLabel').textContent='AUDIT NO.별 수행 기록';
+  const types=[...new Map(all.filter(r=>r.type).map(r=>[r.type,r.typeName])).entries()];
+  v.innerHTML=`<div class="admtop"><h2>심사 리스트</h2><button class="btn" id="liBack">작성 화면으로</button><button class="btn" id="liMenu">백업·설정</button><button class="btn blue" onclick="document.getElementById('planIn').click()">심사계획 엑셀 불러오기</button></div>
+  <div class="chips" style="margin-bottom:10px">${[['','전체',all.length],['none',STATUS.none,n('none')],['doing',STATUS.doing,n('doing')],['done',STATUS.done,n('done')]].map(([k,l,c])=>`<button class="chip ${lf.st===k?'on':''}" data-st="${k}">${l} ${c}</button>`).join('')}</div>
+  <div class="lifil"><select id="liType"><option value="">모든 오딧 종류</option>${types.map(([k,nm])=>`<option value="${esc(k)}" ${lf.type===k?'selected':''}>${esc(nm)}</option>`).join('')}</select>
+  <input type="text" id="liQ" value="${esc(lf.q)}" placeholder="검색: 번호 · 노선 · 편명 · 이름" autocomplete="off"></div>
+  <div id="liBody"></div>`;
+  const body=()=>{const q=lf.q.trim().toLowerCase();
+    const rows=all.filter(r=>(!lf.st||r.st===lf.st)&&(!lf.type||r.type===lf.type)&&(!q||[r.no,r.route,r.flt,r.auditor,r.auditees,r.date].join(' ').toLowerCase().includes(q)));
+    $('#liBody').innerHTML=rows.length?rows.map(r=>{const tot=r.a?totalOf(r.a):0;
+      return `<button class="litem st-${r.st}" ${r.id?`data-id="${r.id}"`:`data-no="${esc(r.no)}"`}>
+      <span class="li1"><b>${esc(r.no||'(번호 없음)')}</b><span class="badge">${STATUS[r.st]}${r.st!=='none'&&tot?' · '+recCount(r.a)+'/'+tot:''}</span></span>
+      <span class="li2">${esc([r.date,r.flt,r.route].filter(Boolean).join(' · '))}${r.typeName?' · '+esc(r.typeName):''}</span>
+      <span class="li2">${esc([r.auditor&&'오디터 '+r.auditor,r.auditees&&'Auditee '+r.auditees].filter(Boolean).join(' · '))}</span>
+      ${r.diff?'<span class="li2 warnt">작성한 날짜·노선이 현재 심사계획과 다릅니다. 번호를 확인하세요.</span>':''}</button>`}).join('')
+      :`<div class="card empty">${all.length?'조건에 맞는 심사가 없습니다.':'등록된 심사가 없습니다. 심사계획 엑셀을 불러오세요.'}</div>`;
+    $('#liBody').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>openRecord(b.dataset.id));
+    $('#liBody').querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>openAuditNo(b.dataset.no))};
+  body();
+  $('#liBack').onclick=closeList;
+  $('#liMenu').onclick=()=>{renderList();$('#dlgList').showModal()};
+  v.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{lf.st=b.dataset.st;renderAuditList()});
+  $('#liType').onchange=e=>{lf.type=e.target.value;body()};
+  $('#liQ').oninput=e=>{lf.q=e.target.value;body()};
+}
+
 /* ---------- audit list / backup ---------- */
 function backupText(){return JSON.stringify({app:'twqa_tem',v:2,db:DB})}
 function cfgText(){return JSON.stringify({app:'twqa_cfg',v:1,cfg:CFG})}
@@ -893,18 +959,18 @@ function renderList(){
     return `<div class="aitem ${id===DB.cur?'cur':''}"><div class="t"><b>${esc(auditName(a))}</b>${t?esc(t.name)+' · ':''}기록 항목 ${n}개${a.updated?' · 수정 '+esc(new Date(a.updated).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})):''}</div>
     ${id===DB.cur?'<span class="hint" style="margin:0">작성 중</span>':`<button class="sbtn" data-open="${id}">열기</button>`}
     <button class="sbtn red" data-del="${id}">삭제</button></div>`}).join('');
-  $('#alist').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{DB.cur=b.dataset.open;lsSet();$('#dlgList').close();updateLabel();go(0)});
+  $('#alist').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{DB.cur=b.dataset.open;lsSet();$('#dlgList').close();closeList()});
   $('#alist').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
     if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='한 번 더 누르면 삭제';setTimeout(()=>{b.dataset.armed='';b.textContent='삭제'},3000);return}
     delete DB.audits[b.dataset.del];DB.order=DB.order.filter(x=>x!==b.dataset.del);
     if(!DB.order.length){const n=blank();DB.audits[n.id]=n;DB.order=[n.id]}
-    if(!DB.audits[DB.cur])DB.cur=DB.order[0];lsSet();renderList();updateLabel();go(0)});
+    if(!DB.audits[DB.cur])DB.cur=DB.order[0];lsSet();renderList();if(listMode)renderAuditList();else{updateLabel();go(0)}});
 }
-$('#btnList').onclick=()=>{renderList();$('#dlgList').showModal()};
+$('#btnList').onclick=openList;
 $('#btnClose').onclick=()=>$('#dlgList').close();
 $('#btnAdmin').onclick=openAdmin;
 $('#btnNew').onclick=()=>{const prev=A(),n=blank();n.aud=(prev.aud||[]).slice();n.audx=prev.audx||'';syncAuditor(n);
-  DB.audits[n.id]=n;DB.order.unshift(n.id);DB.cur=n.id;lsSet();$('#dlgList').close();updateLabel();go(0);
+  DB.audits[n.id]=n;DB.order.unshift(n.id);DB.cur=n.id;lsSet();$('#dlgList').close();closeList();
   toast('새 심사를 만들었습니다 (오디터는 그대로 복사됨)')};
 $('#btnBackup').onclick=()=>{const d=new Date(),s=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');
   save(new Blob([backupText()],{type:'application/json'}),'Audit_심사백업_'+s+'.json')};
