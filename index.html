@@ -153,7 +153,7 @@ table.at td.bad input,table.at td.bad select{border-color:var(--accent);backgrou
 .litem.st-doing{border-left-color:var(--warn)}.litem.st-done{border-left-color:var(--ok)}
 .li1{display:flex;justify-content:space-between;gap:8px;align-items:center}.li2{font-size:13px;color:var(--sub)}.warnt{color:var(--accent);font-weight:600}
 .badge{font-size:12px;font-weight:700;border-radius:8px;padding:3px 8px;background:#f1f0eb}.st-doing .badge{background:#fff4e0;color:#6b4300}.st-done .badge{background:var(--ok-soft);color:var(--ok)}
-body.listing nav,body.listing .bottom,body.listing #btnList,body.listing #btnWord{display:none}
+body.listing #btnXlsx,body.admin #btnXlsx,body.listing nav,body.listing .bottom,body.listing #btnList,body.listing #btnWord{display:none}
 </style>
 </head>
 <body>
@@ -162,6 +162,7 @@ body.listing nav,body.listing .bottom,body.listing #btnList,body.listing #btnWor
     <div class="htitle"><span id="hTitle">오딧 체크리스트</span><small id="curLabel">—</small></div>
     <span class="saved" id="saved"></span>
     <button class="hbtn" id="btnList">심사 목록</button>
+    <button class="hbtn" id="btnXlsx">Excel 저장</button>
     <button class="hbtn primary" id="btnWord">Word 저장</button>
   </div>
 </header>
@@ -286,7 +287,7 @@ function renderSU(v,a,si){
 }
 function renderSUSum(v,a){
   const s=suOf(a),T=suTally(a,s),us=suItems(s).filter(it=>(a.s||{})[it.no]==='U');
-  v.innerHTML=`<h2>결과 요약</h2><p class="hint">체크리스트에 기록한 결과입니다. 마지막으로 <b>Word 저장</b>을 누르면 체크리스트 파일이 만들어집니다.</p>
+  v.innerHTML=`<h2>결과 요약</h2><p class="hint">체크리스트에 기록한 결과입니다. 마지막으로 <b>Word 저장</b> 또는 <b>Excel 저장</b>을 누르면 체크리스트 파일이 만들어집니다.</p>
   <div class="card refs"><table><thead><tr><th>Section</th><th>Items</th><th>S</th><th>U</th><th>N/A</th><th>미평가</th></tr></thead><tbody>
   ${s.sections.map((x,i)=>{const t=suTally(a,s,i);return `<tr><td colspan="1" style="width:auto;color:var(--ink)">${i+1}. ${esc(x.name)}</td><td>${t.n}</td><td>${t.S}</td><td style="color:var(--accent);font-weight:700">${t.U||''}</td><td>${t.NA}</td><td>${t.none}</td></tr>`}).join('')}
   <tr><td style="width:auto;font-weight:700;color:var(--ink)">TOTAL</td><td><b>${T.n}</b></td><td><b>${T.S}</b></td><td style="color:var(--accent)"><b>${T.U}</b></td><td><b>${T.NA}</b></td><td><b>${T.none}</b></td></tr></tbody></table></div>
@@ -798,12 +799,15 @@ function copyText(t){
 }
 
 function fname(a,ext){const g=a.g||{},t=TPLS[tplOf(a)];const p=[g.AUDITNO||(t?t.prefix:'AUDIT'),(g.DATE||'').replace(/-/g,''),g.FLTNO,(g.ROUTE||'').replace(/[\/\\:*?"<>|\s]+/g,'-')].filter(Boolean).join('_');return p.replace(/[\/\\:*?"<>|]/g,'')+'.'+ext}
+function canExport(a){
+  if(!tplOf(a)){toast('먼저 기본정보에서 AUDIT NO. 또는 오딧 종류를 선택하세요');go(0);return false}
+  if(!(a.g.AUDITNO||'').trim()){toast('AUDIT NO.가 없습니다. 보고서 1부에는 AUDIT NO. 1개가 필요합니다');go(0);return false}
+  if(isLeg(a)&&(!(a.g.FLTNO||'').trim()||!(a.g.ROUTE||'').trim())){toast('FLT NO.와 ROUTE(Leg 1개)를 입력하세요');go(0);return false}
+  if(isLeg(a)&&multiSector(a.g.ROUTE)&&!preLeg(a.g.DATE)){toast('ROUTE에는 Leg 1개만 입력하세요 (예: ICN-NRT)');go(0);return false}
+  return true;
+}
 function exportWord(){
-  const a=A();
-  if(!tplOf(a)){toast('먼저 기본정보에서 AUDIT NO. 또는 오딧 종류를 선택하세요');go(0);return}
-  if(!(a.g.AUDITNO||'').trim()){toast('AUDIT NO.가 없습니다. 보고서 1부에는 AUDIT NO. 1개가 필요합니다');go(0);return}
-  if(isLeg(a)&&(!(a.g.FLTNO||'').trim()||!(a.g.ROUTE||'').trim())){toast('FLT NO.와 ROUTE(Leg 1개)를 입력하세요');go(0);return}
-  if(isLeg(a)&&multiSector(a.g.ROUTE)&&!preLeg(a.g.DATE)){toast('ROUTE에는 Leg 1개만 입력하세요 (예: ICN-NRT)');go(0);return}
+  const a=A();if(!canExport(a))return;
   try{
     lsSet();syncAuditor(a);
     const enc=new TextEncoder();
@@ -898,7 +902,7 @@ function newRecord(){const prev=A(),n=blank();n.aud=(prev.aud||[]).slice();n.aud
 function recordFor(no){const id=no&&recByNo(no);if(id){DB.cur=id;return {a:A(),existed:true}}
   const a=A(),cur=(a.g.AUDITNO||'').trim();return {a:hasRecord(a)&&cur&&cur!==no?newRecord():a,existed:false}}
 function openAuditNo(no){const x=CFG.audits.find(y=>y.no===no),r=recordFor(no);
-  if(!r.existed){if(x)pickAudit(r.a,x);else r.a.g.AUDITNO=no}
+  if(!r.existed){if(x){if(x.auditor){r.a.aud=[];r.a.audx='';r.a.g.AUDITOR=''}pickAudit(r.a,x)}else r.a.g.AUDITNO=no}
   lsSet();closeList()}
 function openRecord(id){DB.cur=id;lsSet();closeList()}
 function closeList(){listMode=false;document.body.classList.remove('listing');updateLabel();go(0)}
@@ -949,6 +953,64 @@ function renderAuditList(){
   $('#liQ').oninput=e=>{lf.q=e.target.value;body()};
 }
 
+/* ---------- Excel(.xlsx) 저장 — Word 보고서와 같은 내용 ---------- */
+/* 셀: 문자열·숫자, 또는 {v,s}. 스타일 0 본문 · 1 머리글 · 2 제목 · 3 가운데 */
+function xlSheet(sh){
+  const col=i=>(i>25?String.fromCharCode(64+Math.floor(i/26)):'')+String.fromCharCode(65+i%26);
+  const x=v=>String(v).replace(/\r\n?/g,'\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').slice(0,32767).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const rows=sh.rows.map((r,i)=>`<row r="${i+1}">${r.map((c,j)=>{const o=c&&typeof c==='object'?c:{v:c},ref=col(j)+(i+1),st=o.s||0;
+    if(o.v===''||o.v==null)return `<c r="${ref}" s="${st}"/>`;
+    return typeof o.v==='number'?`<c r="${ref}" s="${st}"><v>${o.v}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${x(o.v)}</t></is></c>`}).join('')}</row>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><cols>${sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData><pageMargins left="0.4" right="0.4" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>`}
+function xlBook(sheets){
+  const h='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',CT='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  const bd='<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border>';
+  const xf=(font,fill,border,h2,v)=>`<xf numFmtId="0" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h2}" vertical="${v}" wrapText="1"/></xf>`;
+  const files=[
+    ['[Content_Types].xml',`${h}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${CT}worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels',`${h}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',`${h}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><sheets>${sheets.map((sh,i)=>`<sheet name="${esc(sh.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',`${h}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',`${h}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="14"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAE8DF"/></patternFill></fill></fills><borders count="2"><border/>${bd}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4">${xf(0,0,1,'left','top')}${xf(1,2,1,'center','center')}<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>${xf(0,0,1,'center','top')}</cellXfs></styleSheet>`]
+  ].concat(sheets.map((sh,i)=>[`xl/worksheets/sheet${i+1}.xml`,xlSheet(sh)]));
+  const enc=new TextEncoder();
+  return new Blob([zip(files.map(([n,d])=>[n,enc.encode(d)]))],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function buildXlsx(a){
+  const s=suOf(a),H=v=>({v,s:1}),C=v=>({v,s:3}),sheets=[];
+  const title=s?s.title:'QUALITY AUDIT REPORT & TEM CHECKLIST',t=typeById(a.typeId);
+  const F=[['AUDITNO','AUDIT NO.'],['DATE','DATE'],['AUDITOR','AUDITOR']].concat(s?s.cover:[['AUDITEES','AUDITEE(S)'],['FLTNO','FLT NO.'],['ROUTE','ROUTE']],[['AUDITDIVISION','AUDIT DIVISION'],['AUDITAREA','AUDIT AREA']]);
+  sheets.push({name:'기본정보',widths:[22,60],rows:[[{v:title,s:2}],[],[H('오딧 종류'),t?t.name:'']].concat(F.map(([k,l])=>[H(l),gv(a,k)]))});
+  if(s){
+    const rows=[['No.','Audit Item(s)','Result','Internal Ref.','External Ref.','Remarks'].map(H)];
+    s.sections.forEach((sec,si)=>{rows.push([H(String(si+1)),H(sec.name),H(''),H(''),H(''),H('')]);
+      sec.items.forEach(([no,ti,ir,er])=>rows.push([C(no),ti,C((a.s||{})[no]||''),ir,er,a.c[no]||'']));
+      const cm=(a.sc||{})[si];if(s.secComments&&cm)rows.push(['','Any Comments or Recommended Practices','','','',cm])});
+    sheets.push({name:'Checklist',widths:[7,60,9,20,18,40],rows});
+  }else{
+    const codes=[...BEH,...RES].map(x=>x[0]);
+    const rows=[['No.','Audit Item(s)','Details'].concat(codes,['Comments']).map(H)];
+    SECS.forEach((sec,i)=>{rows.push([H(sec.id),H(sec.name)].concat(Array(codes.length+2).fill(H(''))));
+      itemsOf(i).forEach(it=>rows.push([C(it.id),it.title,it.details.join('\n')].concat(codes.map(c=>{
+        if(isThreat(it)){const n=((a.n||{})[it.id]||{})[c]||0;return C(n||'')}
+        return C(a.b[it.id]===c||a.r[it.id]===c?1:'')}),[a.c[it.id]||''])))});
+    sheets.push({name:'Checklist',widths:[7,26,50,6,6,6,6,6,6,44],rows});
+  }
+  if(!s||s.spi){
+    const rows=[['No.','지표명','내용','Rating','평가'].map(H)];
+    SPI_SECS.forEach((nm,k)=>{const xs=spiOf(a).filter(x=>x.sec===k);if(!xs.length)return;rows.push([H(String(k+1)),H(nm),H(''),H(''),H('')]);
+      xs.forEach(x=>{const v=a.spi[x.n],r=RATE.find(q=>q[0]===v);rows.push([C(x.no),x.ind.map(q=>q.trim()).join('\n'),x.desc,C(v?+v:''),r?r[1]:''])})});
+    sheets.push({name:'안전성과지표',widths:[7,30,70,9,14],rows});
+  }
+  if(!s)sheets.push({name:'요약·Finding',widths:[52,100],rows:[[H('구분'),H('내용')]].concat(BOXES.map(([k,l])=>[l,a.x[k]||'']))});
+  return xlBook(sheets);
+}
+function exportXlsx(){
+  const a=A();if(!canExport(a))return;
+  try{lsSet();syncAuditor(a);save(buildXlsx(a),fname(a,'xlsx'));toast('Excel 파일을 만들었습니다: '+fname(a,'xlsx'))}
+  catch(e){toast('Excel 파일 생성 중 오류: '+e.message)}
+}
+
 /* ---------- audit list / backup ---------- */
 function backupText(){return JSON.stringify({app:'twqa_tem',v:2,db:DB})}
 function cfgText(){return JSON.stringify({app:'twqa_cfg',v:1,cfg:CFG})}
@@ -990,6 +1052,7 @@ $('#fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new Fil
   r.readAsText(f);e.target.value=''};
 
 $('#btnWord').onclick=exportWord;
+$('#btnXlsx').onclick=exportXlsx;
 $('#btnPrev').onclick=()=>go(tab-1);
 $('#btnNext').onclick=()=>tab===tabsNow().length-1?exportWord():go(tab+1);
 function setHH(){document.documentElement.style.setProperty('--hh',$('#hdr').offsetHeight+'px')}
