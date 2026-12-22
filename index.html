@@ -928,13 +928,15 @@ function renderAuditList(){
   const all=lf.who?every.filter(r=>namesOf(r.auditor).includes(lf.who)):every,n=k=>all.filter(r=>r.st===k).length;
   $('#hTitle').textContent='심사 목록';$('#curLabel').textContent='AUDIT NO.별 수행 기록';
   const types=[...new Map(all.filter(r=>r.type).map(r=>[r.type,r.typeName])).entries()];
-  v.innerHTML=`<div class="admtop"><h2>심사 목록</h2><button class="btn" id="liBack">작성 화면으로</button><button class="btn" id="liMenu">백업·설정</button><button class="btn blue" onclick="document.getElementById('planIn').click()">심사계획 엑셀 불러오기</button></div>
+  v.innerHTML=`<div class="admtop"><h2>심사 목록</h2><button class="btn" id="liBack">작성 화면으로</button><button class="btn" id="liMenu">백업·설정</button><button class="btn blue" id="liWide">취합 Excel</button><button class="btn blue" onclick="document.getElementById('planIn').click()">심사계획 엑셀 불러오기</button></div>
   <div class="chips" style="margin-bottom:10px">${[['','전체',all.length],['none',STATUS.none,n('none')],['doing',STATUS.doing,n('doing')],['done',STATUS.done,n('done')]].map(([k,l,c])=>`<button class="chip ${lf.st===k?'on':''}" data-st="${k}">${l} ${c}</button>`).join('')}</div>
   <div class="lifil"><select id="liWho" aria-label="심사원"><option value="">모든 심사원</option>${who.map(x=>`<option value="${esc(x)}" ${lf.who===x?'selected':''}>심사원: ${esc(x)}</option>`).join('')}</select><select id="liType"><option value="">모든 오딧 종류</option>${types.map(([k,nm])=>`<option value="${esc(k)}" ${lf.type===k?'selected':''}>${esc(nm)}</option>`).join('')}</select>
   <input type="text" id="liQ" value="${esc(lf.q)}" placeholder="검색: 번호 · 노선 · 편명 · 이름" autocomplete="off"></div>
   <div id="liBody"></div>`;
+  let shown=[];
   const body=()=>{const q=lf.q.trim().toLowerCase();
     const rows=all.filter(r=>(!lf.st||r.st===lf.st)&&(!lf.type||r.type===lf.type)&&(!q||[r.no,r.route,r.flt,r.auditor,r.auditees,r.date].join(' ').toLowerCase().includes(q)));
+    shown=rows;
     $('#liBody').innerHTML=rows.length?rows.map(r=>{const tot=r.a?totalOf(r.a):0;
       return `<button class="litem st-${r.st}" ${r.id?`data-id="${r.id}"`:`data-no="${esc(r.no)}"`}>
       <span class="li1"><b>${esc(r.no||'(번호 없음)')}</b><span class="badge">${STATUS[r.st]}${r.st!=='none'&&tot?' · '+recCount(r.a)+'/'+tot:''}</span></span>
@@ -945,6 +947,7 @@ function renderAuditList(){
     $('#liBody').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>openRecord(b.dataset.id));
     $('#liBody').querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>openAuditNo(b.dataset.no))};
   body();
+  $('#liWide').onclick=()=>exportWide(shown);
   $('#liBack').onclick=closeList;
   $('#liMenu').onclick=()=>{renderList();$('#dlgList').showModal()};
   v.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{lf.st=b.dataset.st;renderAuditList()});
@@ -961,7 +964,9 @@ function xlSheet(sh){
   const rows=sh.rows.map((r,i)=>`<row r="${i+1}">${r.map((c,j)=>{const o=c&&typeof c==='object'?c:{v:c},ref=col(j)+(i+1),st=o.s||0;
     if(o.v===''||o.v==null)return `<c r="${ref}" s="${st}"/>`;
     return typeof o.v==='number'?`<c r="${ref}" s="${st}"><v>${o.v}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${x(o.v)}</t></is></c>`}).join('')}</row>`).join('');
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><cols>${sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData><pageMargins left="0.4" right="0.4" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>`}
+  const fz=sh.freeze,pane=fz?`<sheetViews><sheetView workbookViewId="0"><pane xSplit="${fz[0]}" ySplit="${fz[1]}" topLeftCell="${col(fz[0])}${fz[1]+1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`:'';
+  const mg=(sh.merges||[]).map(([r1,c1,r2,c2])=>`<mergeCell ref="${col(c1)}${r1+1}:${col(c2)}${r2+1}"/>`);
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>${pane}<cols>${sh.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData>${mg.length?`<mergeCells count="${mg.length}">${mg.join('')}</mergeCells>`:''}<pageMargins left="0.4" right="0.4" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>`}
 function xlBook(sheets){
   const h='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',CT='application/vnd.openxmlformats-officedocument.spreadsheetml.';
   const bd='<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border>';
@@ -976,10 +981,37 @@ function xlBook(sheets){
   const enc=new TextEncoder();
   return new Blob([zip(files.map(([n,d])=>[n,enc.encode(d)]))],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
+/* ---------- 취합용 시트: 심사 1건 = 1행, 항목 번호를 가로 머리글로 ---------- */
+function wideSheet(tpl,recs){
+  const H=v=>({v,s:1}),C=v=>({v,s:3}),s=SU[tpl];
+  const F=[['AUDITNO','AUDIT NO.'],['DATE','DATE'],['AUDITOR','AUDITOR']].concat(s?s.cover:[['AUDITEES','AUDITEE(S)'],['FLTNO','FLT NO.'],['ROUTE','ROUTE']]);
+  const base=a=>F.map(([k])=>gv(a,k)),widths=[18,12,14].concat(F.slice(3).map(()=>14));
+  if(s){
+    const its=suItems(s);
+    return {name:(tpl+' 취합'),widths:widths.concat(its.map(()=>7)),freeze:[1,1],
+      rows:[F.map(f=>H(f[1])).concat(its.map(it=>H(it.no)))].concat(recs.map(a=>base(a).concat(its.map(it=>C((a.s||{})[it.no]||'')))))};
+  }
+  const codes=[...BEH,...RES].map(x=>x[0]),n=codes.length;
+  const heads=SECS.flatMap((sec,i)=>[{no:sec.id,items:itemsOf(i)}].concat(itemsOf(i).map(it=>({no:it.id,items:[it]}))));
+  const val=(a,it,c)=>isThreat(it)?(((a.n||{})[it.id]||{})[c]||0):(a.b[it.id]===c||a.r[it.id]===c?1:0);
+  const top=F.map(f=>H(f[1])),low=F.map(()=>H('')),merges=F.map((_,j)=>[0,j,1,j]);
+  heads.forEach(h=>{const c0=top.length;top.push(H(h.no),...Array(n-1).fill(H('')));low.push(...codes.map(H));merges.push([0,c0,0,c0+n-1])});
+  return {name:'TEM 취합',widths:widths.concat(Array(heads.length*n).fill(5)),freeze:[1,2],merges,
+    rows:[top,low].concat(recs.map(a=>base(a).concat(heads.flatMap(h=>codes.map(c=>C(h.items.reduce((t,it)=>t+val(a,it,c),0)))))))};
+}
+/* 심사 목록에 보이는(필터 적용) 기록 전체를 한 파일로 */
+function exportWide(rows){
+  const recs=rows.filter(r=>r.a&&r.st!=='none'&&tplOf(r.a)).map(r=>r.a);
+  if(!recs.length){toast('취합할 작성 기록이 없습니다');return}
+  try{const tpls=[...new Set(recs.map(tplOf))],d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+    save(xlBook(tpls.map(t=>wideSheet(t,recs.filter(a=>tplOf(a)===t)))),'Audit_취합_'+ds+'.xlsx');toast(recs.length+'건을 취합했습니다')}
+  catch(e){toast('Excel 파일 생성 중 오류: '+e.message)}
+}
 function buildXlsx(a){
   const s=suOf(a),H=v=>({v,s:1}),C=v=>({v,s:3}),sheets=[];
   const title=s?s.title:'QUALITY AUDIT REPORT & TEM CHECKLIST',t=typeById(a.typeId);
   const F=[['AUDITNO','AUDIT NO.'],['DATE','DATE'],['AUDITOR','AUDITOR']].concat(s?s.cover:[['AUDITEES','AUDITEE(S)'],['FLTNO','FLT NO.'],['ROUTE','ROUTE']],[['AUDITDIVISION','AUDIT DIVISION'],['AUDITAREA','AUDIT AREA']]);
+  sheets.push(wideSheet(tplOf(a),[a]));
   sheets.push({name:'기본정보',widths:[22,60],rows:[[{v:title,s:2}],[],[H('오딧 종류'),t?t.name:'']].concat(F.map(([k,l])=>[H(l),gv(a,k)]))});
   if(s){
     const rows=[['No.','Audit Item(s)','Result','Internal Ref.','External Ref.','Remarks'].map(H)];
