@@ -353,7 +353,8 @@ const REFS = [['External Ref.','Line Operations Safety (LOSA) Manual (Doc 9803)'
   ['Internal Ref.','Flight Operations Manual (FOM)'],['Internal Ref.','FCTM (B737, A330, B777)'],['Internal Ref.','FCOM (B737, A330, B777)'],['Internal Ref.','POM (B737, A330, B777)']];
 const isThreat = it => it.sec===0 || it.sec===1;
 function cnt(id){const a=A();a.n=a.n||{};return a.n[id]||{}}
-const FPHASE = ['Preflight','Taxi-out','Takeoff','Climb','Cruise','Descent','Approach','Landing','Taxi-in'];
+const FPHASE = ['Preflight-Taxi','Take-off Climb','Cruise','Descent/Approach','Landing/Parking','Others'];
+const FPOLD = {'Preflight':'Preflight-Taxi','Taxi-out':'Preflight-Taxi','Takeoff':'Take-off Climb','Climb':'Take-off Climb','Descent':'Descent/Approach','Approach':'Descent/Approach','Landing':'Landing/Parking','Taxi-in':'Landing/Parking'};
 const RATE = [['1','Poor'],['2','Marginal'],['3','Good'],['4','Outstanding']];
 const BOXES = [['SUMMARY','2. Summary',''],['FINDING','3. Finding(s)',''],['OBS','3. Observation(s)',''],
   ['CARNO','4. CAR NO.',''],['FDESC','4. Finding Description',''],['CA','4. Corrective Action',''],
@@ -520,7 +521,7 @@ function init(){
   const s=lsGet();
   if(s&&s.audits&&s.order&&s.order.length){DB=s;if(!DB.audits[DB.cur])DB.cur=DB.order[0]}
   else{const a=blank();DB.audits[a.id]=a;DB.order=[a.id];DB.cur=a.id;lsSet()}
-  for(const id of DB.order){const a=DB.audits[id];a.n=a.n||{};a.s=a.s||{};a.sc=a.sc||{};a.aud=a.aud||[];if(a.audx==null)a.audx='';
+  for(const id of DB.order){const a=DB.audits[id];for(const k in a.fp||{})if(FPOLD[a.fp[k]])a.fp[k]=FPOLD[a.fp[k]];a.n=a.n||{};a.s=a.s||{};a.sc=a.sc||{};a.aud=a.aud||[];if(a.audx==null)a.audx='';
     META.items.filter(isThreat).forEach(it=>{if(!a.n[it.id]){const o={};if(a.b[it.id])o[a.b[it.id]]=1;if(a.r[it.id])o[a.r[it.id]]=1;if(Object.keys(o).length)a.n[it.id]=o}});
     if(a.tpl===undefined){a.tpl=hasData(a)?'TEM':'';a.typeId=a.tpl?'t_tem':'';if(a.g.AUDITOR&&!a.aud.length)a.audx=a.g.AUDITOR}}
   try{localStorage.setItem(SKEY+'_t','1');localStorage.removeItem(SKEY+'_t')}catch(e){storeOK=false}
@@ -1185,26 +1186,59 @@ function wideSheet(tpl,recs){
       rows:[F.map(f=>H(f[1])).concat(its.map(it=>H(it.no)))].concat(recs.map(a=>base(a).concat(its.map(it=>C((a.s||{})[it.no]||'')))))};
   }
   const codes=[...BEH,...RES].map(x=>x[0]);
-  const rows=[['No.','사번','이름','월','날짜','Audit No.','종류','대상','기종','Flight Phase','Phase','Sec.','Subsec.'].concat(codes,['Comment']).map(H)];
-  const sorted=recs.slice().sort((p,q)=>String(p.g.DATE||'').localeCompare(String(q.g.DATE||''))||String(p.g.AUDITNO||'').localeCompare(String(q.g.AUDITNO||'')));
-  sorted.forEach(a=>{
-    const x=CFG.audits.find(y=>y.no===a.g.AUDITNO),t=typeById(a.typeId),m=String(a.g.DATE||'').match(/^\d{4}-(\d{2})/);
-    /* 체크한 항목이 없어도 심사 1건은 한 줄로 남긴다 */
-    if(!META.items.some(it=>isTouched(it.id,a)))rows.push([C(rows.length),C(empOf(a)),C(a.g.AUDITOR||''),C(m?+m[1]:''),C(gv(a,'DATE')),a.g.AUDITNO||'',t?t.name.replace(/\s*\+.*$/,''):'',a.g.AUDITEES||'',
-      C((x&&x.ac)||''),'','','',''].concat(codes.map(()=>''),['체크 항목 없음']));
+  const PH={'1.1':'1) Environmental Threat','1.2':'2) Airline Threat','2.1':'1) Intentional Noncompliance Error','2.2':'2) Procedural Error','2.3':'3) Aircraft Handling Error','2.4':'4) Proficiency Error','2.5':'5) Communication Error','3':'1) (UAS)'};
+  const manual=['효과성평가(No.)','CAR','ISSUED TO','CAR 내용','PAR','ISSUED TO','PAR 내용'];
+  const rows=[['No.','사번','이름','월','날짜','Audit No.','종류','대상','기종','Flight Phase','Phase','Sec.','Subsec.'].concat(codes,['Comment'],manual).map(H)];
+  byDate(recs).forEach(a=>{
+    const m=String(a.g.DATE||'').match(/^\d{4}-(\d{2})/);
     META.items.filter(it=>isTouched(it.id,a)).forEach(it=>{
-      const sec=SECS[it.sec].id;
-      rows.push([C(rows.length),C(empOf(a)),C(a.g.AUDITOR||''),C(m?+m[1]:''),C(gv(a,'DATE')),a.g.AUDITNO||'',t?t.name.replace(/\s*\+.*$/,''):'',a.g.AUDITEES||'',
-        C((x&&x.ac)||''),C((a.fp||{})[it.id]||''),C(sec[0]==='1'?'Threat':sec[0]==='2'?'Error':'UAS'),C(sec),C(it.id)]
-        .concat(codes.map(c=>C(isThreat(it)?(((a.n||{})[it.id]||{})[c]||0):(a.b[it.id]===c||a.r[it.id]===c?1:0))),[a.c[it.id]||'']))})});
-  return {name:'TEM 취합',widths:[6,11,12,5,12,16,24,14,9,13,9,6,8,5,5,5,5,5,5,44],freeze:[0,1],rows};
+      rows.push([C(rows.length),C(empOf(a)),C(a.g.AUDITOR||''),C(m?+m[1]+'월':''),C(gv(a,'DATE')),a.g.AUDITNO||'','Line Safety Audit(LSA)',targetOf(a),
+        C(acOf(a)),C((a.fp||{})[it.id]||''),PH[SECS[it.sec].id],C(it.id.slice(0,3)),C(it.id)]
+        .concat(codes.map(c=>{const n=isThreat(it)?(((a.n||{})[it.id]||{})[c]||0):(a.b[it.id]===c||a.r[it.id]===c?1:0);return C(n||'')}),[a.c[it.id]||''],manual.map(()=>'')))})});
+  return {name:'LSA Data',widths:[6,11,12,5,12,16,24,14,9,17,28,6,8,5,5,5,5,5,5,44,14,8,12,30,8,12,30],freeze:[0,1],rows,manual};
 }
+const byDate=recs=>recs.slice().sort((p,q)=>String(p.g.DATE||'').localeCompare(String(q.g.DATE||''))||String(p.g.AUDITNO||'').localeCompare(String(q.g.AUDITNO||'')));
+const targetOf=a=>a.g.ROUTE||a.g.AUDITEES||'';
+const acOf=a=>((CFG.audits.find(y=>y.no===a.g.AUDITNO)||{}).ac)||'';
+/* SPI Data: 심사 1건 = 1행 (Line Safety Audit, Line Instructor Audit 만) */
+const SPI_TYPE={TEM:'Line Safety Audit(LSA)',LIP:'Line Instructor Audit'};
+function spiSheet(recs){
+  const H=v=>({v,s:1}),C=v=>({v,s:3}),L=META.spi;
+  const sec=Array(7).fill(''),ind=Array(7).fill('');
+  L.forEach((x,i)=>{sec.push(i===0||L[i-1].sec!==x.sec?SPI_SECS[x.sec]:'');
+    ind.push(i&&L[i-1].no===x.no?'':x.ind.map(t=>(t.match(/^\s*(\d+)\./)||[])[1]).filter(Boolean).join(', ')||'자체')});
+  const head=['No.','사번','이름','날짜','Audit No.','종류','대상'].concat(L.map((x,i)=>i&&L[i-1].no===x.no?'':x.no));
+  const rows=byDate(recs.filter(a=>SPI_TYPE[tplOf(a)])).map((a,i)=>{const mine=new Set(spiOf(a).map(x=>x.n));
+    return [C(i+1),C(empOf(a)),C(a.g.AUDITOR||''),C(gv(a,'DATE')),a.g.AUDITNO||'',SPI_TYPE[tplOf(a)],targetOf(a)].concat(L.map(x=>C(mine.has(x.n)&&a.spi[x.n]?+a.spi[x.n]:'')))});
+  return {name:'SPI Data',widths:[6,11,12,12,16,24,14].concat(L.map(()=>7)),freeze:[5,3],top:[sec,ind],rows:[sec,ind,head].map(r=>r.map(H)).concat(rows)};
+}
+/* CAR_PAR 관리: 결과보고서에 CAR/지적 내용이 있는 심사 */
+function carSheet(recs){
+  const H=v=>({v,s:1}),manual=['원인 분석','완료 기한','상태 (Open/Closed)'];
+  const rows=byDate(recs.filter(a=>['CARNO','FDESC','CA'].some(k=>String(a.x[k]||'').trim()))).map((a,i)=>{const no=String(a.x.CARNO||'').trim();
+    return [i+1,a.g.AUDITNO||'',gv(a,'DATE'),no,/PAR/i.test(no)?'PAR':/CAR/i.test(no)?'CAR':'',a.g.AUDITDIVISION||'',a.x.FDESC||a.x.FINDING||'','',a.x.CA||'','','']});
+  return {name:'CAR_PAR 관리',widths:[5,16,12,16,10,14,50,22,50,12,12],freeze:[0,1],manual,
+    rows:[['No','Audit No.','발행일자','발행 Number','구분 (CAR/PAR)','발행 대상(부서)','지적 및 요구 내용','원인 분석','시정/예방조치 사항','완료 기한','상태 (Open/Closed)'].map(H)].concat(rows)};
+}
+/* 시트에 보낼 표 */
+function sheetTables(recs,gone){
+  const val=c=>c&&typeof c==='object'?c.v:c,all=recs.concat(gone),out=[];
+  const add=(sh,headAt,mode)=>{const rows=sh.rows.map(r=>r.map(val)),manual=sh.manual||[];
+    out.push({name:sh.name,mode,manual,top:sh.top||[],header:rows[headAt],rows:rows.slice(headAt+1)})};
+  if(all.some(a=>tplOf(a)==='TEM'))add(wideSheet('TEM',recs.filter(a=>tplOf(a)==='TEM')),0,'replace');
+  [...new Set(all.map(tplOf))].filter(t=>t&&t!=='TEM').forEach(t=>add(wideSheet(t,recs.filter(a=>tplOf(a)===t)),0,'replace'));
+  if(all.some(a=>SPI_TYPE[tplOf(a)]))add(spiSheet(recs),2,'replace');
+  const car=carSheet(recs);if(car.rows.length>1)add(car,0,'fill');
+  return out}
 /* 작성 기록 전체를 한 파일로 (화면 필터와 무관) */
 function exportWide(rows){
   const recs=rows.filter(r=>r.a&&r.st!=='none'&&tplOf(r.a)).map(r=>r.a);
   if(!recs.length){toast('취합할 작성 기록이 없습니다');return}
   try{const tpls=[...new Set(recs.map(tplOf))],d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
-    save(xlBook(tpls.map(t=>wideSheet(t,recs.filter(a=>tplOf(a)===t)))),'Audit_취합_'+ds+'.xlsx');toast(recs.length+'건을 취합했습니다')}
+    const sheets=tpls.map(t=>wideSheet(t,recs.filter(a=>tplOf(a)===t)));
+    if(recs.some(a=>SPI_TYPE[tplOf(a)]))sheets.push(spiSheet(recs));
+    const car=carSheet(recs);if(car.rows.length>1)sheets.push(car);
+    save(xlBook(sheets),'Audit_취합_'+ds+'.xlsx');toast(recs.length+'건을 취합했습니다')}
   catch(e){toast('Excel 파일 생성 중 오류: '+e.message)}
 }
 function buildXlsx(a){
@@ -1295,8 +1329,7 @@ async function gsPush(auto){
   try{if(!auto)toast('구글 시트로 보내는 중…');
     const removed=gone.map(a=>a.retract),nos=recs.map(a=>a.g.AUDITNO);
     const audits=[...new Set(recs.flatMap(a=>[a.g.AUDITNO,a.sentNo].filter(Boolean)).concat(removed))];
-    const tables=[...new Set(recs.concat(gone).map(tplOf))].filter(Boolean).map(t=>{const sh=wideSheet(t,recs.filter(a=>tplOf(a)===t)),val=c=>c&&typeof c==='object'?c.v:c;
-      return {name:sh.name,header:sh.rows[0].map(val),rows:sh.rows.slice(1).map(r=>r.map(val))}});
+    const tables=sheetTables(recs,gone);
     const o=await gsCall({action:'push',audits,tables});
     recs.forEach((a,i)=>{a.sent=sentAt;a.sentNo=nos[i]});
     gone.forEach((a,i)=>{if(a.retract===removed[i]){delete a.retract;delete a.sent;delete a.sentNo}});
@@ -1304,7 +1337,7 @@ async function gsPush(auto){
     gsStatus('시트 전송 완료 · '+hm());
     if(listMode&&!typing())renderAuditList();
     if(!auto)toast(recs.length+'건('+o.rows+'행)을 구글 시트에 보냈습니다')}
-  catch(e){gsStatus('전송 대기 중(연결되면 자동 전송) · '+hm());if(!auto)toast('보내기 실패: '+e.message+' (기록은 기기에 남아 있습니다)')}
+  catch(e){if(/취합 시트만/.test(e.message))e.message='구글 시트의 스크립트(Code.gs)를 새 버전으로 바꿔 다시 배포해 주세요';gsStatus('전송 대기 중 · '+hm());if(!auto)toast('보내기 실패: '+e.message+' (기록은 기기에 남아 있습니다)')}
   finally{gsBusy=false}}
 function gsSoon(){if(!gsCfg())return;clearTimeout(gsTimer);gsTimer=setTimeout(()=>gsPush(true),4000)}
 async function gsSync(){if(!gsCfg()||document.hidden)return;await gsPush(true);await gsPlan(true)}
