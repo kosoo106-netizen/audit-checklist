@@ -99,7 +99,7 @@ TEM·LCP·LIP·SIM Instructor·Ground School·Simulator Service 의 **Word 저�
 
 제출한 심사는 다음 시트에 정리됩니다(없으면 자동으로 만듭니다).
 - `LSA Data`: Line Safety Audit 의 체크 항목 1개 = 1행. 뒤쪽 효과성평가·CAR·PAR 칸은 손으로 입력하며 지워지지 않습니다.
-- `SPI Data`: Line Safety Audit·Line Instructor Audit 심사 1건 = 1행(안전성과지표 점수), 위쪽에 전체·분기 평균.
+- `SPI Data`: Line Safety Audit·Line Instructor Audit·Line Checker Audit 심사 1건 = 1행(안전성과지표 점수), 위쪽에 전체·분기 평균.
 - `CAR_PAR 관리`: 결과보고서에 CAR/지적 내용이 있는 심사. 빈 칸만 채우고 지우지 않습니다.
 - 그 밖의 체크리스트는 `LCP 취합` 등.
 

@@ -1200,8 +1200,8 @@ function wideSheet(tpl,recs){
 const byDate=recs=>recs.slice().sort((p,q)=>String(p.g.DATE||'').localeCompare(String(q.g.DATE||''))||String(p.g.AUDITNO||'').localeCompare(String(q.g.AUDITNO||'')));
 const targetOf=a=>a.g.ROUTE||a.g.AUDITEES||'';
 const acOf=a=>((CFG.audits.find(y=>y.no===a.g.AUDITNO)||{}).ac)||'';
-/* SPI Data: 심사 1건 = 1행 (Line Safety Audit, Line Instructor Audit 만) */
-const SPI_TYPE={TEM:'Line Safety Audit(LSA)',LIP:'Line Instructor Audit'};
+/* SPI Data: 심사 1건 = 1행 (Line Safety Audit, Line Instructor Audit, Line Checker Audit) */
+const SPI_TYPE={TEM:'Line Safety Audit(LSA)',LIP:'Line Instructor Audit',LCP:'Line Checker Audit'};
 function spiSheet(recs){
   const H=v=>({v,s:1}),C=v=>({v,s:3}),L=META.spi;
   const sec=Array(7).fill(''),ind=Array(7).fill('');
