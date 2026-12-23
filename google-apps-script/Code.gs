@@ -49,6 +49,8 @@ function readPlanSheets() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), tz = ss.getSpreadsheetTimeZone(), out = {};
   ['심사대장', '스케줄', '심사원명부', '오디터별현황'].forEach(function (name) {
     var sh = ss.getSheetByName(name);
+    // 스케줄 탭은 '스케줄(Tango)'처럼 이름 뒤에 덧붙여도 읽음
+    if (!sh && name === '스케줄') sh = ss.getSheets().filter(function (s) { return s.getName().indexOf('스케줄') === 0; })[0];
     if (!sh) return;
     // 명부는 화면에 보이는 글자 그대로 (사번 앞자리 0 유지)
     out[name] = (name === '심사원명부' ? sh.getDataRange().getDisplayValues() : sh.getDataRange().getValues()).map(function (row) {

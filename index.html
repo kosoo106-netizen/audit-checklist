@@ -992,7 +992,7 @@ async function xlsxSheets(buf,names){
   const rel={};tags(await xml('xl/_rels/workbook.xml.rels'),'Relationship').forEach(r=>rel[r.getAttribute('Id')]=r.getAttribute('Target').replace(/^\/?(xl\/)?/,'xl/'));
   const out={};
   for(const sh of tags(await xml('xl/workbook.xml'),'sheet')){
-    const name=sh.getAttribute('name');if(!names.includes(name))continue;
+    let name=sh.getAttribute('name');if(!names.includes(name)){if(names.includes('스케줄')&&!out['스케줄']&&name.startsWith('스케줄'))name='스케줄';else continue}
     out[name]=tags(await xml(rel[sh.getAttribute('r:id')]),'row').map(row=>{const cells=[];
       tags(row,'c').forEach(c=>{let col=0;for(const ch of c.getAttribute('r').replace(/\d+$/,''))col=col*26+ch.charCodeAt(0)-64;
         const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];
