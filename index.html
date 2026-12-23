@@ -205,6 +205,11 @@ body.listing header{display:none}
 #view button:disabled,#view select:disabled,#view input:disabled,#view textarea:disabled{opacity:.6}
 .subcard .btn{width:100%;min-height:52px;font-size:16px}
 #dlgSub .dlg p{margin:0 0 8px}
+.months{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;margin-bottom:10px}
+.mchip{flex:0 0 auto;min-width:76px;min-height:52px;border:1.5px solid var(--line);border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 10px}
+.mchip b{font-size:15px}.mchip span{font-size:11px;color:var(--sub)}
+.mchip.on{background:#666058;border-color:#666058;color:#fff}.mchip.on span{color:#F7F7F7}
+.mchip:disabled{opacity:.45}
 .gsline{font-size:12px;color:#CBD3E1;margin:-8px 0 12px}
 .lifil select,.lifil input{min-width:0;max-width:100%}
 .badge{border-radius:20px;padding:6px 10px;white-space:nowrap;justify-self:end}
@@ -1059,7 +1064,7 @@ $('#planIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 
 /* ---------- 심사 목록 화면: AUDIT NO.마다 기록 1건 ---------- */
 let listMode=false,lf={st:'',type:'',q:'',who:''};
-try{lf.who=localStorage.getItem('twqa_list_auditor')||''}catch(e){}
+try{lf.who=localStorage.getItem('twqa_list_auditor')||'';lf.month=localStorage.getItem('twqa_list_month')||''}catch(e){lf.month=''}
 const namesOf=v=>String(v||'').split(/[,\/·]/).map(x=>x.trim()).filter(Boolean);
 function hasRecord(a){return recCount(a)>0||Object.values(a.spi||{}).some(Boolean)||Object.values(a.x||{}).concat(Object.values(a.sc||{})).some(v=>String(v||'').trim())}
 function recByNo(no){const ids=DB.order.filter(id=>(DB.audits[id].g||{}).AUDITNO===no);return ids.find(id=>hasRecord(DB.audits[id]))||ids[0]}
@@ -1092,13 +1097,21 @@ const BRAND=(document.querySelector('header .brand')||{}).outerHTML||'';
 function renderAuditList(){
   const v=$('#view'),every=listRows(),who=[...new Set(every.flatMap(r=>namesOf(r.auditor)))].sort((a,b)=>a.localeCompare(b,'ko'));
   if(lf.who&&!who.includes(lf.who))lf.who='';
-  const all=lf.who?every.filter(r=>namesOf(r.auditor).includes(lf.who)):every,n=k=>all.filter(r=>r.st===k).length;
+  const mine=lf.who?every.filter(r=>namesOf(r.auditor).includes(lf.who)):every;
+  /* 월별: 심사가 있는 해의 1~12월. 각 달에 '제출 / 전체' 표시 */
+  const ym=r=>String(r.date||'').slice(0,7),years=[...new Set(mine.map(r=>ym(r).slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort();
+  const months=years.flatMap(y=>Array.from({length:12},(_,i)=>y+'-'+String(i+1).padStart(2,'0')));
+  if(lf.month&&!months.includes(lf.month))lf.month='';
+  const mchip=(k,label,list)=>`<button class="mchip ${lf.month===k?'on':''}" data-mo="${k}" aria-pressed="${lf.month===k}" ${list.length?'':'disabled'}><b>${label}</b><span>${list.length?'제출 '+list.filter(r=>r.st==='done').length+'/'+list.length:'—'}</span></button>`;
+  const monthBar=months.length?`<div class="months" role="group" aria-label="월별">${mchip('','전체',mine)}${months.map(k=>mchip(k,(years.length>1?k.slice(2,4)+'년 ':'')+ +k.slice(5)+'월',mine.filter(r=>ym(r)===k))).join('')}</div>`:'';
+  const all=lf.month?mine.filter(r=>ym(r)===lf.month):mine,n=k=>all.filter(r=>r.st===k).length;
   $('#hTitle').textContent='심사 목록';$('#curLabel').textContent='AUDIT NO.별 수행 기록';
   const types=[...new Map(all.filter(r=>r.type).map(r=>[r.type,r.typeName])).entries()];
   v.innerHTML=`<div class="hero"><div class="top"><div>${BRAND}<div class="eyebrow">FLIGHT OPERATIONS QUALITY ASSURANCE</div><h2>심사 목록</h2></div>
     <div class="acts"><button id="liBack">작성 화면</button><button id="liMenu">백업·설정</button><button onclick="document.getElementById('planIn').click()">엑셀 불러오기</button><button onclick="gsCfg()?gsPlan():openGs()">시트에서 계획 받기</button></div></div>
     ${gsCfg()?`<div class="gsline" id="gsState">${esc(gsState||'시트 연결됨')}</div>`:''}
     <div class="stats">${[['','전체',all.length],['none',STATUS.none,n('none')],['doing',STATUS.doing,n('doing')],['done',STATUS.done,n('done')]].map(([k,l,c])=>`<button class="stat ${k} ${lf.st===k?'on':''}" data-st="${k}" aria-pressed="${lf.st===k}"><b>${c}</b><span>${l}</span></button>`).join('')}</div></div>
+  ${monthBar}
   <div class="lifil"><select id="liWho" aria-label="심사원"><option value="">모든 심사원</option>${who.map(x=>`<option value="${esc(x)}" ${lf.who===x?'selected':''}>심사원: ${esc(x)}</option>`).join('')}</select><select id="liType" aria-label="오딧 종류"><option value="">모든 오딧 종류</option>${types.map(([k,nm])=>`<option value="${esc(k)}" ${lf.type===k?'selected':''}>${esc(nm)}</option>`).join('')}</select>
   <input type="text" id="liQ" value="${esc(lf.q)}" placeholder="번호 · 노선 · 편명 · 이름 검색" autocomplete="off"></div>
   ${needEmp()?empNotice():''}
@@ -1125,6 +1138,8 @@ function renderAuditList(){
   $('#liBack').onclick=closeList;
   $('#liMenu').onclick=()=>{renderList();$('#dlgList').showModal()};
   v.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{lf.st=b.dataset.st;renderAuditList()});
+  v.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>{lf.month=b.dataset.mo;try{localStorage.setItem('twqa_list_month',lf.month)}catch(x){}
+    const x=(v.querySelector('.months')||{}).scrollLeft||0;renderAuditList();const m=v.querySelector('.months');if(m)m.scrollLeft=x});
   $('#liWho').onchange=e=>{lf.who=e.target.value;try{localStorage.setItem('twqa_list_auditor',lf.who)}catch(x){}renderAuditList()};
   $('#liType').onchange=e=>{lf.type=e.target.value;body()};
   $('#liQ').oninput=e=>{lf.q=e.target.value;body()};
