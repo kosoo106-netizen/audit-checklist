@@ -1189,6 +1189,9 @@ function wideSheet(tpl,recs){
   const sorted=recs.slice().sort((p,q)=>String(p.g.DATE||'').localeCompare(String(q.g.DATE||''))||String(p.g.AUDITNO||'').localeCompare(String(q.g.AUDITNO||'')));
   sorted.forEach(a=>{
     const x=CFG.audits.find(y=>y.no===a.g.AUDITNO),t=typeById(a.typeId),m=String(a.g.DATE||'').match(/^\d{4}-(\d{2})/);
+    /* 체크한 항목이 없어도 심사 1건은 한 줄로 남긴다 */
+    if(!META.items.some(it=>isTouched(it.id,a)))rows.push([C(rows.length),C(empOf(a)),C(a.g.AUDITOR||''),C(m?+m[1]:''),C(gv(a,'DATE')),a.g.AUDITNO||'',t?t.name.replace(/\s*\+.*$/,''):'',a.g.AUDITEES||'',
+      C((x&&x.ac)||''),'','','',''].concat(codes.map(()=>''),['체크 항목 없음']));
     META.items.filter(it=>isTouched(it.id,a)).forEach(it=>{
       const sec=SECS[it.sec].id;
       rows.push([C(rows.length),C(empOf(a)),C(a.g.AUDITOR||''),C(m?+m[1]:''),C(gv(a,'DATE')),a.g.AUDITNO||'',t?t.name.replace(/\s*\+.*$/,''):'',a.g.AUDITEES||'',
