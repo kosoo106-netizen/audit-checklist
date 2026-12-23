@@ -32,6 +32,7 @@ function doPost(e) {
         Utilities.DigestAlgorithm.MD5, JSON.stringify(sheets), Utilities.Charset.UTF_8));
       return reply(req.ver === ver ? { ok: true, ver: ver, unchanged: true } : { ok: true, ver: ver, sheets: sheets });
     }
+    if (req.action === 'cps') return reply(readCpsFiles(req.ver));
     if (req.action === 'push') return reply({ ok: true, rows: pushResults(req) });
     return reply({ ok: false, error: '알 수 없는 요청' });
   } catch (err) {
@@ -57,6 +58,31 @@ function readPlanSheets() {
     });
   });
   return out;
+}
+
+// 드라이브의 CPS 심사 스케줄(auditList*.xls)을 그대로 보냄 (내용은 앱이 읽음)
+function cpsFiles() {
+  var it = DriveApp.searchFiles("title contains 'auditList' and trashed = false"), list = [];
+  while (it.hasNext()) {
+    var f = it.next();
+    if (/^auditList.*\.xlsx?$/i.test(f.getName())) list.push(f);
+  }
+  // 오래된 것부터 → 같은 달은 최신 파일이 남음
+  return list.sort(function (a, b) { return a.getLastUpdated() - b.getLastUpdated(); });
+}
+
+function readCpsFiles(known) {
+  var files = cpsFiles();
+  var ver = files.map(function (f) { return f.getId() + ':' + f.getLastUpdated().getTime(); }).join('|');
+  if (known && known === ver) return { ok: true, ver: ver, unchanged: true };
+  return { ok: true, ver: ver, files: files.map(function (f) {
+    return { name: f.getName(), data: Utilities.base64Encode(f.getBlob().getBytes()) };
+  }) };
+}
+
+// 편집기에서 한 번 실행: 드라이브 읽기 권한을 승인하고 찾은 파일을 확인
+function checkCps() {
+  Logger.log('CPS 파일: ' + cpsFiles().map(function (f) { return f.getName(); }).join(', '));
 }
 
 // 앱이 쓸 수 있는 시트만 허용 (계획 시트는 건드리지 않음)

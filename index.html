@@ -315,7 +315,7 @@ header .brand{height:18px;margin:0 6px 0 auto;display:none}
   <label class="chk" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="xlReplace" style="width:22px;height:22px"> 기존 Audit No. 목록을 지우고 새로 채우기</label>
   <div class="dlgbtns"><button class="sbtn" id="xlGo">가져오기</button><button class="sbtn" id="xlClose" style="margin-left:auto">닫기</button></div>
 </div></dialog>
-<input type="file" id="planIn" accept=".xlsx" hidden>
+<input type="file" id="planIn" accept=".xlsx,.xls" hidden>
 <dialog id="dlgGs"><div class="dlg">
   <h3>구글 시트 연결</h3>
   <div class="hint" style="margin:0 0 8px">관리자가 알려준 <b>웹 앱 URL</b>과 <b>연결 키</b>를 입력하세요. 이 기기에만 저장됩니다.</div>
@@ -472,7 +472,7 @@ function normCfg(c){c=c||{};
   const oldDefault=o.types.length===1&&o.types[0].id==='t_tem'&&o.types[0].name==='운항품질 통합 심사 (TEM)';
   if(!o.types.length||oldDefault){o.types=DEFAULT_TYPES.map(t=>({...t}));o.audits.forEach(x=>{if(x.type==='t_tem')x.type='t_lsa'})}
   o.types.forEach(t=>{if(t.code==null)t.code='';if(t.leg==null)t.leg=false;if(!t.tpl&&!t.tplOff&&DEF_TPL[t.id])t.tpl=DEF_TPL[t.id]});
-  o.gs=c.gs&&c.gs.url&&c.gs.key?c.gs:null;o.emp=c.emp&&typeof c.emp==='object'?c.emp:{};o.numFmt=c.numFmt||'OQ-{YY}-{CODE}-{NN}';o.seeds=Array.isArray(c.seeds)?c.seeds:[];o.legFrom=c.legFrom||'2027-01-01';
+  o.gs=c.gs&&c.gs.url&&c.gs.key?c.gs:null;o.cps=Array.isArray(c.cps)?c.cps:[];o.emp=c.emp&&typeof c.emp==='object'?c.emp:{};o.numFmt=c.numFmt||'OQ-{YY}-{CODE}-{NN}';o.seeds=Array.isArray(c.seeds)?c.seeds:[];o.legFrom=c.legFrom||'2027-01-01';
   o.audits.forEach(x=>{['date2','ac','note'].forEach(k=>{if(x[k]==null)x[k]=''})});
   return o}
 const DEFAULT_TYPES=[
@@ -1053,11 +1053,15 @@ function applyPlan(list){
     delete x.typeName}
   const nos=new Set(list.map(x=>x.no));
   CFG.audits=CFG.audits.filter(x=>x.src!=='plan'&&!nos.has(x.no)).concat(list);
-  const names=new Set(CFG.auditors.concat(Object.keys(list.emp||{})));list.forEach(x=>x.auditor.split(/[,\/·]/).map(s=>s.trim()).filter(Boolean).forEach(n=>names.add(n)));CFG.auditors=[...names];
+  mergeCps();const names=new Set(CFG.auditors.concat(Object.keys(list.emp||{})));list.forEach(x=>x.auditor.split(/[,\/·]/).map(s=>s.trim()).filter(Boolean).forEach(n=>names.add(n)));CFG.auditors=[...names];
   CFG.ver=Date.now();try{localStorage.setItem(SKEY+'_cfg',JSON.stringify(CFG))}catch(e){toast('이 기기에 저장하지 못했습니다. 앱을 닫으면 다시 불러와야 합니다')}
 }
 $('#planIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const sheets=await xlsxSheets(await f.arrayBuffer(),['심사대장','스케줄','심사원명부','오디터별현황']),list=readPlan(sheets);
+  try{const u=new Uint8Array(await f.arrayBuffer());
+    if(u[0]===0xD0&&u[1]===0xCF){const c=readCps(xlsRows(u));if(!c||!c.length)throw new Error('CPS 심사 스케줄 표를 찾지 못했습니다');
+      const r=applyCps(c);$('#dlgList').close();updateLabel();renderTabs();render();
+      toast('CPS 일정 '+c.length+'건 반영 (계획 연결 '+r.matched+'건'+(r.added?', 새 일정 '+r.added+'건':'')+')');return}
+    const sheets=await xlsxSheets(u.buffer,['심사대장','스케줄','심사원명부','오디터별현황']),list=readPlan(sheets);
     if(!list.length)throw new Error('심사번호가 있는 행이 없습니다. 엑셀에서 파일을 열어 저장한 뒤 다시 불러오세요');
     applyRoster(sheets['심사원명부']);applyPlan(list);$('#dlgList').close();updateLabel();renderTabs();render();
     toast('심사계획 '+list.length+'건을 불러왔습니다')}
@@ -1125,10 +1129,12 @@ function renderAuditList(){
     $('#liBody').innerHTML=rows.length?rows.map(r=>{const tot=r.a?totalOf(r.a):0,head=r.date!==day?`<h3 class="day">${esc(dayName(day=r.date))}</h3>`:'';
       const x=CFG.audits.find(y=>y.no===r.no),ac=(x&&x.ac)||'',tn=r.typeName.replace(/\s*\+.*$/,'');
       return head+`<button class="litem st-${r.st}" ${r.id?`data-id="${r.id}"`:`data-no="${esc(r.no)}"`}>
-      <span class="c"><span class="rt">${esc(r.route?r.route.replace('-',' → '):(x&&x.area)||tn||'—')}</span><span class="li2">${esc([r.flt||(r.route?'편명 입력':''),ac].filter(Boolean).join(' · '))}</span></span>
+      <span class="c"><span class="rt">${esc(r.route?r.route.replace('-',' → '):(x&&x.area)||tn||'—')}</span><span class="li2">${esc([r.flt||(r.route?'편명 입력':''),ac,x&&x.cps?'CPS':''].filter(Boolean).join(' · '))}</span></span>
       <span class="c mid"><span class="no">${esc(r.no||'(번호 없음)')}</span><span class="li2">${esc([tn,r.auditor].filter(Boolean).join(' · '))}</span></span>
       <span class="badge">${STATUS[r.st]}${r.st==='doing'&&tot?' '+recCount(r.a)+'/'+tot:''}${r.st==='done'&&gsCfg()?(r.a.sent&&r.a.sent>=r.a.submitted?' · 시트 전송됨':' · 전송 대기'):''}</span>
       ${r.st!=='none'&&tot?`<span class="prog" role="img" aria-label="진행 ${recCount(r.a)} / ${tot}"><i style="width:${r.st==='done'?100:Math.round(recCount(r.a)/tot*100)}%"></i></span>`:''}
+      ${x&&x.cpsMissing&&r.st==='none'?'<span class="li2 warnt">CPS 일정에 없습니다. 변경·취소 여부를 확인하세요.</span>':''}
+      ${x&&x.src==='cps'?'<span class="li2 warnt">계획에 없는 CPS 일정입니다 (임시번호).</span>':''}
       ${r.diff?'<span class="li2 warnt">작성한 날짜·노선이 현재 심사계획과 다릅니다. 번호를 확인하세요.</span>':''}</button>`}).join('')
       :`<div class="card empty">${all.length?'조건에 맞는 심사가 없습니다.':'등록된 심사가 없습니다. 심사계획 엑셀을 불러오세요.'}</div>`;
     $('#liBody').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>openRecord(b.dataset.id));
@@ -1309,6 +1315,7 @@ async function gsPlan(auto){
       applyRoster(o.sheets['심사원명부']);applyPlan(list);try{localStorage.setItem('twqa_gsver',o.ver||'')}catch(e){}
       if(!typing()&&(listMode||tabsNow()[tab].key==='gen'))render();
       toast((auto?'심사계획이 갱신되었습니다 ':'심사계획을 불러왔습니다 ')+'('+list.length+'건)')}
+    await gsCps(auto);
     gsStatus('시트 연결됨 · '+hm()+' 확인')}
   catch(e){gsStatus('시트 연결 안 됨 · '+hm());if(!auto)toast('계획 받기 실패: '+e.message)}
   finally{gsPlanBusy=false}}
@@ -1430,6 +1437,95 @@ function lockView(){
   v.querySelectorAll('input,select,textarea,button').forEach(el=>{if(!el.matches('[data-openitem],.more'))el.disabled=true});
   v.insertAdjacentHTML('afterbegin',`<div class="note locked"><b>제출 완료</b> ${esc(new Date(a.submitted).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))} · 수정하려면 제출을 취소하세요. <button class="sbtn" data-unsubmit>제출 취소</button></div>`);
   v.querySelector('[data-unsubmit]').onclick=e=>cancelSubmit(e.currentTarget)}
+
+/* ---------- CPS(Crew Portal System) 심사 스케줄 (auditList*.xls) ---------- */
+/* 구형 .xls(BIFF8) 첫 시트를 [행][열] 글자 배열로 읽는다 */
+function xlsRows(u){
+  const dv=new DataView(u.buffer,u.byteOffset,u.byteLength),u16=o=>dv.getUint16(o,true),u32=o=>dv.getUint32(o,true);
+  if(u32(0)!==0xE011CFD0)throw new Error('.xls 파일이 아닙니다');
+  const ss=1<<u16(30),sec=i=>u.subarray((i+1)*ss,(i+2)*ss),fat=[];
+  for(let i=0;i<109;i++){const id=u32(76+i*4);if(id>=0xFFFFFFFA)continue;const d=sec(id),v=new DataView(d.buffer,d.byteOffset,d.byteLength);for(let j=0;j+4<=d.length;j+=4)fat.push(v.getUint32(j,true))}
+  const join=a=>{const out=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let p=0;a.forEach(x=>{out.set(x,p);p+=x.length});return out};
+  const chain=(start,next,get)=>{const a=[];for(let i=start,n=0;i<0xFFFFFFFA&&n<100000;i=next[i],n++)a.push(get(i));return join(a)};
+  const dir=chain(u32(48),fat,sec),dd=new DataView(dir.buffer),ents=[];
+  for(let p=0;p+128<=dir.length;p+=128){const n=dd.getUint16(p+64,true);
+    ents.push({name:new TextDecoder('utf-16le').decode(dir.subarray(p,p+Math.max(0,n-2))),start:dd.getUint32(p+116,true),size:dd.getUint32(p+120,true)})}
+  const e=ents.find(x=>x.name==='Workbook'||x.name==='Book');if(!e)throw new Error('엑셀 내용을 찾지 못했습니다');
+  let wb;
+  if(e.size>=4096)wb=chain(e.start,fat,sec).subarray(0,e.size);
+  else{const root=chain(ents[0].start,fat,sec),mfb=chain(u32(60),fat,sec),md=new DataView(mfb.buffer),mf=[];for(let j=0;j+4<=mfb.length;j+=4)mf.push(md.getUint32(j,true));
+    wb=chain(e.start,mf,i=>root.subarray(i*64,(i+1)*64)).subarray(0,e.size)}
+  const recs=[];for(let p=0;p+4<=wb.length;){const id=wb[p]|wb[p+1]<<8,n=wb[p+2]|wb[p+3]<<8;recs.push([id,wb.subarray(p+4,p+4+n)]);p+=4+n}
+  const sst=[];const si=recs.findIndex(r=>r[0]===0xFC);
+  if(si>=0){const parts=[recs[si][1]];for(let i=si+1;i<recs.length&&recs[i][0]===0x3C;i++)parts.push(recs[i][1]);
+    let k=0,p=8;const byte=()=>{if(p>=parts[k].length){k++;p=0}return parts[k][p++]},w=()=>byte()|byte()<<8;
+    const total=new DataView(parts[0].buffer,parts[0].byteOffset).getUint32(4,true);
+    for(let n=0;n<total&&k<parts.length;n++){let cch=w(),fl=byte();const runs=fl&8?w():0,ext=fl&4?w()|w()<<16:0;let str='';
+      while(cch>0){if(p>=parts[k].length){k++;p=0;fl=(fl&~1)|(parts[k][p++]&1)}str+=String.fromCharCode(fl&1?w():byte());cch--}
+      for(let i=runs*4+ext;i>0;i--)byte();sst.push(str)}}
+  const rows=[],put=(r,c,v)=>{(rows[r]=rows[r]||[])[c]=v};
+  const rk=v=>{let x;if(v&2)x=v>>2;else{const b=new DataView(new ArrayBuffer(8));b.setUint32(4,v&0xFFFFFFFC,true);x=b.getFloat64(0,true)}return v&1?x/100:x};
+  let bofs=0;
+  for(const [id,d] of recs){if(id===0x809){bofs++;continue}if(bofs<2)continue;if(id===0x0A)break;
+    if(d.length<6)continue;const v=new DataView(d.buffer,d.byteOffset,d.byteLength),r=v.getUint16(0,true),c=v.getUint16(2,true);
+    if(id===0xFD)put(r,c,sst[v.getUint32(6,true)]||'');
+    else if(id===0x203)put(r,c,String(v.getFloat64(6,true)));
+    else if(id===0x27E)put(r,c,String(rk(v.getInt32(6,true))));
+    else if(id===0xBD){for(let p=4,col=c;p+6<=d.length-2;p+=6,col++)put(r,col,String(rk(v.getInt32(p+2,true))))}
+    else if(id===0x204){const n=v.getUint16(6,true),wide=d[8]&1;put(r,c,new TextDecoder(wide?'utf-16le':'latin1').decode(d.subarray(9,9+n*(wide?2:1))))}}
+  return Array.from(rows,x=>x||[])}
+/* 머리글(AUDIT 일자·편명)이 있는 표를 읽는다. 없으면 null */
+function readCps(rows){
+  const clean=c=>String(c||'').replace(/\s/g,'').toUpperCase();
+  const hi=rows.findIndex(r=>{const h=Array.from(r,clean);return h.includes('AUDIT일자')&&h.includes('편명')});if(hi<0)return null;
+  const head=Array.from(rows[hi],clean),col=k=>head.indexOf(k);
+  const I={date:col('AUDIT일자'),type:col('AUDIT종류'),flt:col('편명'),ac:col('기종'),dep:col('DEP'),arr:col('ARR'),auditor:col('AUDITOR'),auditees:col('AUDITEE')};
+  return rows.slice(hi+1).map(r=>{const g=k=>I[k]<0?'':String(r[I[k]]||'').trim();
+    return {date:xlDate(g('date')),type:g('type'),flt:g('flt').toUpperCase(),ac:g('ac'),route:[g('dep'),g('arr')].filter(Boolean).join('-').toUpperCase(),auditor:g('auditor'),auditees:g('auditees')}}).filter(x=>x.date&&x.route)}
+/* CPS 일정을 계획의 심사번호에 연결: 같은 노선, 날짜 5일 이내 (심사원이 같으면 우선) */
+function mergeCps(){
+  const list=CFG.cps||[];if(!list.length)return {matched:0,added:0};
+  CFG.audits=CFG.audits.filter(x=>x.src!=='cps');CFG.audits.forEach(x=>{delete x.cps;delete x.cpsMissing});
+  const day=d=>Date.parse(d+'T00:00:00Z')/864e5,has=(v,n)=>String(v||'').includes(n),pairs=[];
+  list.forEach((c,i)=>CFG.audits.forEach((x,j)=>{if(String(x.route||'').toUpperCase()!==c.route||!x.date)return;
+    const gap=Math.abs(day(normDate(x.date))-day(c.date));if(gap>5)return;
+    pairs.push({i,j,score:gap+(has(x.auditor,c.auditor)?0:10)+(x.flt&&x.flt===c.flt?0:1)})}));
+  pairs.sort((a,b)=>a.score-b.score);
+  const ci=new Set(),xj=new Set(),rename=[];
+  for(const p of pairs){if(ci.has(p.i)||xj.has(p.j))continue;ci.add(p.i);xj.add(p.j);
+    const c=list[p.i],x=CFG.audits[p.j];
+    Object.assign(x,{date:c.date,flt:c.flt||x.flt,auditor:c.auditor||x.auditor,auditees:c.auditees||x.auditees,ac:x.ac||c.ac,cps:true});
+    rename.push([cpsNo(c),x.no])}
+  let added=0;
+  list.forEach((c,i)=>{if(ci.has(i))return;const m=PLAN_TYPES.find(([re])=>re.test(c.type));
+    CFG.audits.push({no:cpsNo(c),type:m?m[1]:'',date:c.date,date2:'',flt:c.flt,route:c.route,auditor:c.auditor,division:'',area:'',auditees:c.auditees,ac:c.ac,note:'',src:'cps',cps:true});added++});
+  /* 계획에 번호가 생기면 임시번호로 쓰던 기록도 옮긴다 */
+  for(const [tmp,no] of rename)for(const id of DB.order){const a=DB.audits[id];if(a.g.AUDITNO===tmp)a.g.AUDITNO=no}
+  const months=new Set(list.map(c=>c.date.slice(0,7)));
+  CFG.audits.forEach(x=>{if(!x.cps&&months.has(normDate(x.date).slice(0,7))&&x.route)x.cpsMissing=true});
+  const names=new Set(CFG.auditors);list.forEach(c=>{if(c.auditor)names.add(c.auditor)});CFG.auditors=[...names];
+  return {matched:xj.size,added}}
+const cpsNo=c=>'CPS-'+c.date.slice(2).replace(/-/g,'')+'-'+c.flt;
+/* 같은 달의 일정은 새 파일 내용으로 바꾼다 */
+function applyCps(list){
+  const months=new Set(list.map(c=>c.date.slice(0,7)));
+  CFG.cps=(CFG.cps||[]).filter(c=>!months.has(c.date.slice(0,7))).concat(list);
+  const r=mergeCps();CFG.ver=Date.now();lsSet();
+  try{localStorage.setItem(SKEY+'_cfg',JSON.stringify(CFG))}catch(e){toast('이 기기에 저장하지 못했습니다')}
+  return r}
+async function cpsFromBytes(u){
+  if(u[0]===0x50&&u[1]===0x4B){const sheets=await xlsxSheets(u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength),['auditList','Sheet1','심사 스케줄']);
+    return Object.values(sheets).map(readCps).find(Boolean)||null}
+  return readCps(xlsRows(u))}
+async function gsCps(auto){
+  try{let ver='';try{if(auto&&(CFG.cps||[]).length)ver=localStorage.getItem('twqa_cpsver')||''}catch(e){}
+    const o=await gsCall({action:'cps',ver});if(o.unchanged)return;
+    let list=[];for(const f of o.files)list=list.concat(await cpsFromBytes(b64(f.data))||[]);
+    if(!list.length)return;
+    const r=applyCps(list);try{localStorage.setItem('twqa_cpsver',o.ver||'')}catch(e){}
+    if(!typing()&&(listMode||tabsNow()[tab].key==='gen'))render();
+    toast('CPS 일정 '+list.length+'건 반영 (계획 연결 '+r.matched+'건'+(r.added?', 새 일정 '+r.added+'건':'')+')')}
+  catch(e){if(!auto&&!/알 수 없는 요청/.test(e.message))toast('CPS 받기 실패: '+e.message)}}
 
 /* ---------- audit list / backup ---------- */
 function backupText(){return JSON.stringify({app:'twqa_tem',v:2,db:DB})}
